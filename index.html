@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EsLog Formation Evaluation</title>
-<meta name="claude:search" content="A wireline log formation evaluation tool. Load a LAS file to view log tracks, compute shale volume, porosity, water saturation and net pay, inspect neutron-density and Pickett crossplots, and export results. A browser-based petrophysics workbench.">
+<meta name="claude:search" content="A wireline log formation evaluation tool. Load a LAS File to view log tracks, compute shale volume, porosity, water saturation and net pay, inspect neutron-density and Pickett crossplots, and export results. A browser-based petrophysics workbench.">
 <style>
 :root{--bg:#f4f5f3;--panel:#fff;--ink:#17201d;--muted:#5d6a66;--line:#d8ddda;--grid:#e6e9e7;--accent:#0b6e5f;--on:#fff;--gr:#1d8a3a;--cal:#6b6b6b;--res:#111;--den:#c8322b;--neu:#1d5fc4;--dt:#8a3fb5;--vsh:#8f7a4a;--por:#1d7fa8;--sw:#2456c9;--pay:#d99a00}
 @media(prefers-color-scheme:dark){:root{--bg:#101513;--panel:#181f1c;--ink:#e6ece9;--muted:#9aa8a3;--line:#2d3834;--grid:#232c29;--accent:#3cc0a6;--on:#08201b;--gr:#52c774;--cal:#a0a0a0;--res:#f0f0f0;--den:#ff6b62;--neu:#6ea8ff;--dt:#c88cf0;--vsh:#b8a270;--por:#4fb6e0;--sw:#7a9cff;--pay:#f0b429}}
@@ -25,10 +25,10 @@ h1{font-size:18px;margin:0;margin-right:auto}h1 span{color:var(--accent)}
 </style>
 <header>
   <h1>Es<span>Log</span> · Formation Evaluation</h1>
-  <label>LAS file <input type="file" id="file" accept=".las,.LAS,.txt"></label>
-  <button id="demo">Load synthetic demo</button>
-  <button id="expCurves">Export curves CSV</button>
-  <button id="expZones">Export zone summary</button>
+  <label>LAS File <input type="file" id="file" accept=".las,.LAS,.txt"></label>
+  <button id="demo">Load Synthetic Demo</button>
+  <button id="expCurves">Export Curves CSV</button>
+  <button id="expZones">Export Zone Summary</button>
 </header>
 <div id="status"></div>
 
@@ -43,58 +43,72 @@ summary{cursor:pointer;font-weight:600}
 </style>
 <main>
 <aside>
-  <details><summary>Curve mapping</summary><div id="map"></div></details>
-  <details open><summary>Shale volume</summary>
-    <div class="f"><label for="grMin">GR clean (API)</label><input id="grMin" type="number" step="any"></div>
-    <div class="f"><label for="grMax">GR shale (API)</label><input id="grMax" type="number" step="any"></div>
-    <div class="f"><label for="vshM">Method</label><select id="vshM"><option value="linear">Linear</option><option value="lt">Larionov (Tertiary)</option><option value="lo">Larionov (older)</option><option value="cl">Clavier</option><option value="st">Steiber</option></select></div>
+  <details><summary>Curve Mapping</summary><div id="map"></div></details>
+  <details open><summary>Depth Reference</summary>
+    <div class="f"><label for="df">Derrick Floor Elevation (DF)</label><input id="df" type="number" step="any"></div>
+    <div class="f"><label for="gl">Ground Level Elevation (GL)</label><input id="gl" type="number" step="any"></div>
+    <p class="note" id="dfgl"></p>
+    <p class="note">Without TVD or TVDss curves, TVD comes from the Survey tab, or equals MD if no survey is applied and TVDss = TVD − DF, positive below sea level. Enter elevations above sea level, in the log's depth units.</p>
+  </details>
+  <details open><summary>Shale Volume</summary>
+    <div class="f"><label for="grMin">GR Clean (API)</label><input id="grMin" type="number" step="any"></div>
+    <div class="f"><label for="grMax">GR Shale (API)</label><input id="grMax" type="number" step="any"></div>
+    <div class="f"><label for="vshM">Method</label><select id="vshM"><option value="linear">Linear</option><option value="lt">Larionov (Tertiary)</option><option value="lo">Larionov (Older)</option><option value="cl">Clavier</option><option value="st">Steiber</option></select></div>
   </details>
   <details open><summary>Porosity</summary>
-    <div class="f"><label for="phiM">Method</label><select id="phiM"><option value="nd">Neutron-density average</option><option value="rms">Neutron-density RMS (gas)</option><option value="d">Density</option><option value="s">Sonic (Wyllie)</option></select></div>
-    <div class="f"><label for="rhoMa">Matrix density</label><input id="rhoMa" type="number" step="any"></div>
-    <div class="f"><label for="rhoFl">Fluid density</label><input id="rhoFl" type="number" step="any"></div>
+    <div class="f"><label for="phiM">Method</label><select id="phiM"><option value="nd">Neutron-Density Average</option><option value="rms">Neutron-Density RMS (Gas)</option><option value="d">Density</option><option value="s">Sonic (Wyllie)</option></select></div>
+    <div class="f"><label for="rhoMa">Matrix Density</label><input id="rhoMa" type="number" step="any"></div>
+    <div class="f"><label for="rhoFl">Fluid Density</label><input id="rhoFl" type="number" step="any"></div>
     <div class="f"><label for="dtMa">Matrix Δt (µs/ft)</label><input id="dtMa" type="number" step="any"></div>
     <div class="f"><label for="dtFl">Fluid Δt (µs/ft)</label><input id="dtFl" type="number" step="any"></div>
     <div class="f"><label for="cp">Compaction Cp</label><input id="cp" type="number" step="any"></div>
-    <div class="f"><label for="rhoSh">Shale density</label><input id="rhoSh" type="number" step="any"></div>
-    <div class="f"><label for="nSh">Shale neutron (v/v)</label><input id="nSh" type="number" step="any"></div>
+    <div class="f"><label for="rhoSh">Shale Density</label><input id="rhoSh" type="number" step="any"></div>
+    <div class="f"><label for="nSh">Shale Neutron (v/v)</label><input id="nSh" type="number" step="any"></div>
     <div class="f"><label for="dtSh">Shale Δt (µs/ft)</label><input id="dtSh" type="number" step="any"></div>
     <p class="note">Densities in g/cc. Neutron is used as recorded, so match the matrix density to its lithology scale.</p>
   </details>
-  <details open><summary>Borehole quality</summary>
-    <div class="f"><label for="bs">Bit size (in), if no curve</label><input id="bs" type="number" step="any"></div>
-    <div class="f"><label for="wash">Washout if CALI − BS &gt; (in)</label><input id="wash" type="number" step="any"></div>
+  <details open><summary>Borehole Quality</summary>
+    <div class="f"><label for="bs">Bit Size (in), If No Curve</label><input id="bs" type="number" step="any"></div>
+    <div class="f"><label for="wash">Washout If CALI − BS &gt; (in)</label><input id="wash" type="number" step="any"></div>
   </details>
-  <details open><summary>Water saturation</summary>
-    <div class="f"><label for="swM">Model</label><select id="swM"><option value="archie">Archie</option><option value="sim">Simandoux (modified)</option><option value="indo">Indonesian</option></select></div>
+  <details open><summary>Water Saturation</summary>
+    <div class="f"><label for="swM">Model</label><select id="swM"><option value="archie">Archie</option><option value="sim">Simandoux (Modified)</option><option value="indo">Indonesian</option></select></div>
     <div class="f"><label for="a">a</label><input id="a" type="number" step="any"></div>
     <div class="f"><label for="m">m</label><input id="m" type="number" step="any"></div>
     <div class="f"><label for="n">n</label><input id="n" type="number" step="any"></div>
     <div class="f"><label for="rw">Rw at Tf (ohm·m)</label><input id="rw" type="number" step="any"></div>
     <div class="f"><label for="rsh">Rsh (ohm·m)</label><input id="rsh" type="number" step="any"></div>
     <p class="note">Convert a measured Rw to formation temperature (Arps):</p>
-    <div class="f"><label for="rw1">Rw measured</label><input id="rw1" type="number" step="any"></div>
-    <div class="f"><label for="t1">Measured at °C</label><input id="t1" type="number" step="any"></div>
+    <div class="f"><label for="rw1">Rw Measured</label><input id="rw1" type="number" step="any"></div>
+    <div class="f"><label for="t1">Measured At °C</label><input id="t1" type="number" step="any"></div>
     <div class="f"><label for="t2">Formation °C</label><input id="t2" type="number" step="any"></div>
-    <button id="arps" style="margin-top:6px">Apply to Rw</button>
+    <button id="arps" style="margin-top:6px">Apply To Rw</button>
   </details>
   <details open><summary>Permeability</summary>
-    <div class="f"><label for="kM">Method</label><select id="kM"><option value="timur">Timur</option><option value="tixier">Morris-Biggs (oil)</option><option value="gas">Morris-Biggs (gas)</option><option value="coates">Coates</option><option value="core">Core φ-k transform</option></select></div>
-    <div class="f"><label for="swiM">Swirr from</label><select id="swiM"><option value="buckles">Buckles number</option><option value="const">Constant</option></select></div>
-    <div class="f"><label for="bvi">Buckles number (φ·Swirr)</label><input id="bvi" type="number" step="any"></div>
+    <div class="f"><label for="kM">Method</label><select id="kM"><option value="timur">Timur</option><option value="tixier">Morris-Biggs (Oil)</option><option value="gas">Morris-Biggs (Gas)</option><option value="coates">Coates</option><option value="wr">Wyllie-Rose</option><option value="core">Core Φ-k Transform</option><option value="custom">Manual Equation</option></select></div>
+    <label for="kEq" style="display:block;font-size:13px;margin-top:6px">Manual Equation, k (mD) =</label>
+    <input id="kEq" type="text" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace;font-size:12px">
+    <p class="note">Variables: PHIE, PHIT, SWIRR, SW, VSH, GR, RT, DEN, NEU, DT (porosity and saturation as fractions). Operators + − * / ^ and ( ). Functions log, ln, exp, sqrt, abs, min, max. Used when Method is Manual Equation.</p>
+    <p class="note" id="kErr" role="alert" style="color:var(--den)"></p>
+    <p class="note" id="kShow" style="font-family:ui-monospace,monospace"></p>
+    <div class="f"><label for="kP">Wyllie-Rose: P</label><input id="kP" type="number" step="any"></div>
+    <div class="f"><label for="kQ">Wyllie-Rose: Q</label><input id="kQ" type="number" step="any"></div>
+    <div class="f"><label for="kR">Wyllie-Rose: R</label><input id="kR" type="number" step="any"></div>
+    <div class="f"><label for="swiM">Swirr From</label><select id="swiM"><option value="buckles">Buckles Number</option><option value="const">Constant</option></select></div>
+    <div class="f"><label for="bvi">Buckles Number (Φ·Swirr)</label><input id="bvi" type="number" step="any"></div>
     <div class="f"><label for="swi">Constant Swirr</label><input id="swi" type="number" step="any"></div>
-    <div class="f"><label for="kA">Core: slope A</label><input id="kA" type="number" step="any"></div>
-    <div class="f"><label for="kB">Core: intercept B</label><input id="kB" type="number" step="any"></div>
-    <div class="f"><label for="mu">Fluid viscosity (cP)</label><input id="mu" type="number" step="any" placeholder="optional"></div>
+    <div class="f"><label for="kA">Core: Slope A</label><input id="kA" type="number" step="any"></div>
+    <div class="f"><label for="kB">Core: Intercept B</label><input id="kB" type="number" step="any"></div>
+    <div class="f"><label for="mu">Fluid Viscosity (cP)</label><input id="mu" type="number" step="any" placeholder="Optional"></div>
     <p class="note">Core transform: log10 k = A·φe + B. With a viscosity, FT_MOB × viscosity is plotted as points on the permeability track.</p>
   </details>
-  <details open><summary>Net pay cut-offs</summary>
+  <details open><summary>Net Pay Cut-Offs</summary>
     <div class="f"><label for="cVsh">Vsh ≤</label><input id="cVsh" type="number" step="any"></div>
     <div class="f"><label for="cPhi">Porosity ≥</label><input id="cPhi" type="number" step="any"></div>
     <div class="f"><label for="cSw">Sw ≤</label><input id="cSw" type="number" step="any"></div>
-    <div class="f"><label for="cK">k ≥ (mD), 0 = off</label><input id="cK" type="number" step="any"></div>
+    <div class="f"><label for="cK">k ≥ (mD), 0 = Off</label><input id="cK" type="number" step="any"></div>
   </details>
-  <button id="reset">Reset parameters</button>
+  <button id="reset">Reset Parameters</button>
 </aside>
 
 <section id="work">
@@ -113,12 +127,12 @@ th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white
 .xp canvas{width:100%;display:block}
 h2{font-size:15px;margin:0 0 6px}
 </style>
-  <nav role="tablist"><button data-tab="tLogs" aria-selected="true">Log plot</button><button data-tab="tZones">Zones &amp; net pay</button><button data-tab="tX">Crossplots</button><button data-tab="tR">RDT tests</button><button data-tab="tM">Methods</button></nav>
+  <nav role="tablist"><button data-tab="tLogs" aria-selected="true">Log Plot</button><button data-tab="tZones">Zones &amp; Net Pay</button><button data-tab="tX">Crossplots</button><button data-tab="tC">Cement</button><button data-tab="tS">Survey</button><button data-tab="tR">RDT Tests</button><button data-tab="tM">Methods</button></nav>
 
   <div id="tLogs" class="tab">
     <div class="card">
-      <div class="row">Depth from <input id="top" type="number" step="any" aria-label="Top depth"> to <input id="bot" type="number" step="any" aria-label="Bottom depth">
-        <button id="zin">Zoom in</button><button id="zout">Zoom out</button><button id="up">▲</button><button id="down">▼</button><button id="full">Full</button></div>
+      <div class="row">Depth From <input id="top" type="number" step="any" aria-label="Top depth"> To <input id="bot" type="number" step="any" aria-label="Bottom depth">
+        <button id="zin">Zoom In</button><button id="zout">Zoom Out</button><button id="up">▲</button><button id="down">▼</button><button id="full">Full</button></div>
       <div id="read">Hover over the log to read values.</div>
       <div class="scroll"><canvas id="logs"></canvas></div>
     </div>
@@ -126,7 +140,9 @@ h2{font-size:15px;margin:0 0 6px}
 
   <div id="tZones" class="tab" hidden>
     <div class="card"><h2>Zones</h2>
-      <div class="row"><input id="zName" placeholder="Zone name" style="width:140px"><input id="zTop" type="number" step="any" placeholder="Top"><input id="zBot" type="number" step="any" placeholder="Base"><button id="zAdd" class="pri">Add zone</button><button id="zView">Use current view</button></div>
+      <div class="row"><input id="zName" placeholder="Zone Name" style="width:140px"><input id="zTop" type="number" step="any" placeholder="Depth" aria-label="Zone top depth"><button id="zAdd" class="pri">Add Zone</button><button id="zView">Use Current View</button></div>
+      <div class="row" style="margin-top:8px"><label>Or CSV File <input type="file" id="zFile" accept=".csv,.txt,.tsv"></label><button id="zClear">Clear Zones</button></div>
+      <p class="note">CSV columns: Zone, Depth (measured depth at the top of the zone). Each zone ends where the next begins, and the last ends at the bottom of the log. A final row named TD closes the last zone at its depth. Loading a file replaces the current zones.</p>
     </div>
     <div class="card scroll"><table id="sum"></table><p class="note">Porosity is thickness-weighted over net pay. Sw is porosity-thickness-weighted. HCPV column is Σ φ(1−Sw)h. Permeability is the geometric mean over net pay; kh is Σ k·h over net pay.</p></div>
   </div>
@@ -134,52 +150,84 @@ h2{font-size:15px;margin:0 0 6px}
   <div id="tX" class="tab" hidden>
     <p class="note">Points come from the depth range shown on the log plot.</p>
     <div class="xp">
-      <div class="card"><h2>Neutron-density</h2><canvas id="ndx"></canvas><p class="note">Point colour: low Vsh (blue) to high Vsh (brown). Lines are ideal matrix-to-water mixing lines, not chart-book curves.</p></div>
-      <div class="card"><h2>Pickett plot</h2><canvas id="pick"></canvas><p class="note">Lines show Archie Sw of 100, 75, 50 and 25% for your a, m, n and Rw. In a clean water zone, adjust Rw until the 100% line fits the lowest-resistivity trend.</p></div>
+      <div class="card"><h2>Neutron-Density</h2><canvas id="ndx"></canvas><p class="note">Point colour: low Vsh (blue) to high Vsh (brown). Lines are ideal matrix-to-water mixing lines, not chart-book curves.</p></div>
+      <div class="card"><h2>M-N Crossplot</h2><canvas id="mnx"></canvas><p class="note">M = 0.01·(Δtfl − DT)/(DEN − ρfl), N = (1 − NEU)/(DEN − ρfl), using your fluid values. Squares are mineral points; the shale point comes from your shale values. Gas moves points up and to the right, and secondary porosity moves them up. Point colour: low Vsh (blue) to high Vsh (brown).</p></div>
+      <div class="card"><h2>Pickett Plot</h2><canvas id="pick"></canvas><p class="note">Lines show Archie Sw of 100, 75, 50 and 25% for your a, m, n and Rw. In a clean water zone, adjust Rw until the 100% line fits the lowest-resistivity trend.</p></div>
     </div>
   </div>
 
-  <div id="tR" class="tab" hidden>
-    <div class="card"><h2>RDT results</h2>
-      <p class="note">Paste or load one test per line: MD, formation pressure (psi), mobility (mD/cP). A header row also lets you add a TVD column. Use the same depth unit as the log.</p>
-      <textarea id="rdtText" rows="7" style="width:100%;font:13px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px" placeholder="MD,TVD,Pressure,Mobility"></textarea>
-      <div class="row"><button id="rdtApply" class="pri">Apply</button><label>or CSV file <input type="file" id="rdtFile" accept=".csv,.txt,.tsv"></label>
-        <label>Fit only mobility ≥ <input id="minMob" type="number" step="any" value="1"></label></div>
+  <div id="tC" class="tab" hidden>
+    <div class="card" id="cemSet"><h2>Cement Evaluation</h2>
+      <div class="row"><label>Cased-Hole LAS <input type="file" id="cemFile" accept=".las,.LAS,.txt"></label><button id="cemExport">Export Cement Results</button></div>
+      <div class="row" id="cemMap" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:8px"><label>Free Pipe Amplitude (mV) <input id="aFree" type="number" step="any"></label><label>100% Bond Amplitude (mV) <input id="aFull" type="number" step="any"></label><label>Good If BI ≥ <input id="biGood" type="number" step="any"></label><label>Poor If BI &lt; <input id="biPoor" type="number" step="any"></label></div>
+      <div class="row" style="margin-top:8px"><label>Depth Shift <input id="cShift" type="number" step="any"></label><label>Merge Intervals Thinner Than <input id="cemMin" type="number" step="any"></label><label>Good Length Needed For Isolation <input id="isoMin" type="number" step="any"></label></div>
+      <p class="note">The default amplitudes and lengths are placeholders. Set them for your casing size, weight and cement, using the tool's chart and a free-pipe section.</p>
     </div>
-    <div class="card"><h2>Pressure versus depth</h2><p id="grad" style="margin:0 0 6px"></p><div><canvas id="pz" style="width:100%;display:block"></canvas></div>
-      <p class="note">The fit uses tests inside the log plot's depth range, so set that range to one fluid interval. Gradients need true vertical depth: without a TVD column MD is used, which is only valid in a vertical well. Fluid type is indicative.</p></div>
+    <div class="card"><div class="row">Depth From <input id="cemTop" type="number" step="any" aria-label="Cement top depth"> To <input id="cemBot" type="number" step="any" aria-label="Cement bottom depth"><button id="cemFull">Full</button></div>
+      <div id="cemRead" style="min-height:20px;font-size:13px;margin:6px 0">Hover over the log to read values.</div>
+      <div class="scroll"><canvas id="cemLog" style="display:block"></canvas></div></div>
+    <div class="card scroll"><h2>Isolation By Zone</h2><table id="isoTab"></table><p class="note">"Boundary" rows test the cement from your isolation length above to the same length below each zone boundary. Isolation needs a continuous good interval of at least that length there. A CBL cannot rule out channels or a micro-annulus, so review the VDL and any ultrasonic map as well.</p></div>
+    <div class="card scroll"><h2>Cement Intervals</h2><table id="cemTab"></table></div>
+  </div>
+
+  <div id="tS" class="tab" hidden>
+    <div class="card"><h2>Deviation Survey</h2>
+      <p class="note">One station per line: MD, inclination (°), azimuth (°), TVD. TVD is optional: leave it out to have it calculated. MD and TVD use the log's depth unit. Load your LAS file first, because loading a new one clears the survey.</p>
+      <textarea id="surveyText" rows="7" style="width:100%;font:13px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px" placeholder="MD,Inclination,Azimuth,TVD&#10;0,0,0,0&#10;500,0,45,500&#10;800,15,45,796.6"></textarea>
+      <div class="row"><button id="sApply" class="pri">Apply Survey</button><label>Or CSV File <input type="file" id="sFile" accept=".csv,.txt,.tsv"></label><button id="sClear">Clear</button><button id="sExport">Export Survey Results</button></div>
+    </div>
+    <div class="card"><h2>Depth Calculator</h2>
+      <div class="row"><label>Known Depth <select id="cFrom"><option value="md">MD</option><option value="tvd">TVD</option><option value="ss">TVDss</option></select></label><input id="cVal" type="number" step="any" placeholder="Value" aria-label="Known depth value"></div>
+      <div id="cOut" class="scroll" style="margin-top:8px"></div>
+    </div>
+    <div class="card scroll"><h2>Survey Results</h2><p class="note" id="sNote"></p><table id="sTab"></table></div>
+  </div>
+
+  <div id="tR" class="tab" hidden>
+    <div class="card"><h2>RDT Results</h2>
+      <p class="note">Paste or load one test per line: MD, formation pressure (psi), mobility (mD/cP). A header row also lets you add TVD or TVDss columns. Use the same depth unit as the log.</p>
+      <textarea id="rdtText" rows="7" style="width:100%;font:13px ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px" placeholder="MD,TVD,TVDss,Pressure,Mobility"></textarea>
+      <div class="row"><button id="rdtApply" class="pri">Apply</button><label>Or CSV File <input type="file" id="rdtFile" accept=".csv,.txt,.tsv"></label>
+        <label>Fit Only Mobility ≥ <input id="minMob" type="number" step="any" value="1"></label></div>
+    </div>
+    <div class="card"><h2>Pressure Versus TVDss</h2><p id="grad" style="margin:0 0 6px"></p><div><canvas id="pz" style="width:100%;display:block"></canvas></div>
+      <p class="note">The fit uses tests inside the log plot's depth range, so set that range to one fluid interval. The plot and gradient use TVDss: from a TVDss or TVD column if you give one, otherwise from the log at that MD. Fluid type is indicative.</p></div>
     <div class="card scroll"><table id="rdtTab"></table></div>
   </div>
 
   <div id="tM" class="tab card" hidden>
-    <h2>Equations used</h2>
+    <h2>Equations Used</h2>
     <p><b>Gamma ray index</b> I = (GR − GRclean) / (GRshale − GRclean), limited to 0–1.</p>
     <p><b>Vsh</b>: Linear I · Larionov Tertiary 0.083(2^3.7I − 1) · Larionov older 0.33(2^2I − 1) · Clavier 1.7 − √(3.38 − (I+0.7)²) · Steiber I/(3−2I).</p>
-    <p><b>Density porosity</b> (ρma − ρb)/(ρma − ρfl). <b>Sonic</b> (Δt − Δtma)/(Δtfl − Δtma)/Cp. <b>Neutron-density</b> average, or √((φN² + φD²)/2).</p>
+    <p><b>Density porosity</b> (ρma − ρb)/(ρma − ρfl). <b>Sonic</b> (Δt − Δtma)/(Δtfl − Δtma)/Cp. <b>Neutron-Density</b> average, or √((φN² + φD²)/2).</p>
     <p><b>Effective porosity</b> φe = φt − Vsh · φshale, where φshale uses the same method on the shale values.</p>
     <p><b>Archie</b> (uses total porosity) Sw = (a·Rw / (φt^m · Rt))^(1/n).</p>
     <p><b>Modified Simandoux</b> 1/Rt = φe^m·Sw^n/(a·Rw) + Vsh·Sw/Rsh, solved numerically.</p>
     <p><b>Indonesian</b> 1/√Rt = [Vsh^(1−Vsh/2)/√Rsh + φe^(m/2)/√(a·Rw)] · Sw^(n/2).</p>
     <p><b>Irreducible water</b> Swirr = Buckles number / φe (limited to 1), or a constant.</p>
-    <p><b>Permeability</b> (mD; φ = φe, fractions): Timur 8581·φ^4.4/Swirr² · Morris-Biggs oil (250·φ³/Swirr)² · gas (79·φ³/Swirr)² · Coates [100·φ²·(1−Swirr)/Swirr]² · core transform 10^(A·φ+B).</p>
+    <p><b>Permeability</b> (mD; φ = φe, fractions): Timur 8581·φ^4.4/Swirr² · Morris-Biggs oil (250·φ³/Swirr)² · gas (79·φ³/Swirr)² · Coates [100·φ²·(1−Swirr)/Swirr]² · Wyllie-Rose general form P·φ^Q/Swirr^R · core transform 10^(A·φ+B) · or your manual equation (log is base 10; negative and undefined results are left blank).</p>
     <p class="note">These are empirical estimates that can differ from core by an order of magnitude. The default A and B are placeholders, so fit them to your core data. Mobility-derived permeability reflects the fluid invaded near the probe, usually mud filtrate, so use its viscosity.</p>
+    <p><b>M-N</b> M = 0.01·(Δtfl − Δt)/(ρb − ρfl) with Δt in µs/ft; N = (1 − φN)/(ρb − ρfl).</p>
+    <p><b>Survey</b> minimum curvature: dogleg β from cos β = cos(I2−I1) − sin I1·sin I2·(1 − cos(A2−A1)); ratio factor RF = (2/β)·tan(β/2); ΔTVD = ΔMD/2·(cos I1 + cos I2)·RF. Depths between stations follow the same arc. If you give a station TVD it replaces the calculated one, and the difference is spread linearly along the interval.</p>
+    <p><b>Cement bond index</b> BI = log(Afree/A) / log(Afree/A100), limited to 0–1. Good, partial and poor classes use your BI limits.</p>
     <p><b>Washout</b> flagged where caliper minus bit size exceeds your limit. It is a warning only and does not remove samples from net pay.</p>
-    <p><b>Pressure gradient</b> least-squares line of formation pressure against depth; fluid density (g/cc) = gradient in psi/ft ÷ 0.4335.</p>
+    <p><b>Pressure gradient</b> least-squares line of formation pressure against TVDss; fluid density (g/cc) = gradient in psi/ft ÷ 0.4335.</p>
     <p><b>Net pay</b> samples passing the Vsh, porosity and Sw cut-offs, plus the permeability cut-off if set; net reservoir passes Vsh and porosity only.</p>
     <p class="note">No environmental corrections are applied. Calibrate parameters against core, water analyses and tests before relying on results.</p>
-    <p class="note">Your LAS file is processed in this browser and is not uploaded.</p>
+    <p class="note">Your LAS File is processed in this browser and is not uploaded.</p>
   </div>
 </section>
 </main>
 
 <script id="core">
-const DEF={grMin:20,grMax:120,vshM:'linear',phiM:'nd',rhoMa:2.65,rhoFl:1.0,dtMa:55.5,dtFl:189,cp:1,rhoSh:2.45,nSh:0.35,dtSh:100,swM:'archie',a:1,m:2,n:2,rw:0.04,rsh:4,cVsh:0.4,cPhi:0.08,cSw:0.6,rw1:'',t1:25,t2:'',bs:'',wash:1,kM:'timur',swiM:'buckles',bvi:0.04,swi:0.2,kA:20,kB:-2,mu:'',cK:0};
-const LBL={RS:'RES_SLW',RM:'RES_MED',RT:'RES_DEP',RHOB:'DEN',NPHI:'NEU',DRHO:'DENC',PRES:'FT_PRES',MOB:'FT_MOB'};
+const DEF={grMin:20,grMax:120,vshM:'linear',phiM:'nd',rhoMa:2.65,rhoFl:1.0,dtMa:55.5,dtFl:189,cp:1,rhoSh:2.45,nSh:0.35,dtSh:100,swM:'archie',a:1,m:2,n:2,rw:0.04,rsh:4,aFree:62,aFull:1.5,biGood:0.8,biPoor:0.4,cemMin:0.5,isoMin:5,cShift:0,cVsh:0.4,cPhi:0.08,cSw:0.6,rw1:'',t1:25,t2:'',bs:'',wash:1,kM:'timur',kP:62500,kQ:6,kR:2,kEq:'8581*PHIE^4.4/SWIRR^2',swiM:'buckles',bvi:0.04,swi:0.2,kA:20,kB:-2,mu:'',cK:0,df:'',gl:''};
+const LBL={RS:'RES_SLW',RM:'RES_MED',RT:'RES_DEP',RHOB:'DEN',NPHI:'NEU',DRHO:'DENC',PRES:'FT_PRES',MOB:'FT_MOB',TVDSS:'TVDss',PHIE:'Φe',PHIT:'Φt',VSH:'Vsh',SW:'Sw'};
 const curveName=k=>LBL[k]||k;
-const KINDS={GR:['GR','SGR','CGR','GRC','GAMMA','ECGR','HSGR'],RT:['RES_DEP','RT','RDEEP','RD','RESD','LLD','ILD','AT90','RILD','HDRS','RLA5','AHT90','M2R9'],RM:['RES_MED','RM','RMED','RESM','ILM','RILM','AT30','AT60','RLA3','AHT30','M2R3','HMRS'],RS:['RES_SLW','RS','RSHAL','RESS','LLS','SFL','SFLU','MSFL','RXO','AT10','AT20','RLA1','AHT10','M2R1'],DRHO:['DENC','DRHO','HDRA','ZCOR','DCOR'],PEF:['PEF','PEFZ','PE','PEDF'],BS:['BS','BITSIZE','BIT'],PRES:['FT_PRES','FPRESS','FPRES','FORMPRES','PFORM','FP'],MOB:['FT_MOB','MOB','MOBILITY','MOBIL','DMOB'],RHOB:['RHOB','RHOZ','DEN','ZDEN','DENS'],NPHI:['NPHI','TNPH','NPOR','CNC','NEU','CNPOR','PHIN'],DT:['DT','DTC','AC','DTCO','DT4P','SONIC'],CALI:['CALI','CAL','HCAL','C1','CALS']};
+const KINDS={TVD:['TVD','TVDKB'],TVDSS:['TVDSS','TVD_SS','TVDSUB','SSTVD'],GR:['GR','SGR','CGR','GRC','GAMMA','ECGR','HSGR'],RT:['RES_DEP','RT','RDEEP','RD','RESD','LLD','ILD','AT90','RILD','HDRS','RLA5','AHT90','M2R9'],RM:['RES_MED','RM','RMED','RESM','ILM','RILM','AT30','AT60','RLA3','AHT30','M2R3','HMRS'],RS:['RES_SLW','RS','RSHAL','RESS','LLS','SFL','SFLU','MSFL','RXO','AT10','AT20','RLA1','AHT10','M2R1'],DRHO:['DENC','DRHO','HDRA','ZCOR','DCOR'],PEF:['PEF','PEFZ','PE','PEDF'],BS:['BS','BITSIZE','BIT'],PRES:['FT_PRES','FPRESS','FPRES','FORMPRES','PFORM','FP'],MOB:['FT_MOB','MOB','MOBILITY','MOBIL','DMOB'],RHOB:['RHOB','RHOZ','DEN','ZDEN','DENS'],NPHI:['NPHI','TNPH','NPOR','CNC','NEU','CNPOR','PHIN'],DT:['DT','DTC','AC','DTCO','DT4P','SONIC'],CALI:['CALI','CAL','HCAL','C1','CALS']};
 
 function parseLAS(text){
-  let sec='',wrap=false,nul=-999.25;const curves=[],well={},tok=[];
+  let sec='',wrap=false,nul=-999.25;const curves=[],well={},wellUnit={},tok=[];
   for(const raw of text.split(/\r?\n/)){
     const l=raw.trim();if(!l||l[0]==='#')continue;
     if(l[0]==='~'){sec=l[1].toUpperCase();continue}
@@ -187,7 +235,7 @@ function parseLAS(text){
     const m=l.match(/^([^.]+?)\s*\.(\S*)\s*(.*?)\s*(?::([^:]*))?$/);if(!m)continue;
     const [,name,unit,val]=m,key=name.trim().toUpperCase();
     if(sec==='V'&&key==='WRAP')wrap=/^y/i.test(val);
-    if(sec==='W'){well[key]=val.trim();if(key==='NULL'&&val!==''&&isFinite(+val))nul=+val}
+    if(sec==='W'){well[key]=val.trim();wellUnit[key]=unit.toUpperCase();if(key==='NULL'&&val!==''&&isFinite(+val))nul=+val}
     if(sec==='C')curves.push({name:key,unit:unit.toUpperCase()});
   }
   const k=curves.length;
@@ -198,12 +246,12 @@ function parseLAS(text){
   for(let i=0;i<tok.length;i++){const v=tok[i];data[i%k].push(!isFinite(v)||Math.abs(v-nul)<1e-6?NaN:v)}
   // keep depth ascending
   if(data[0][0]>data[0][data[0].length-1])data.forEach(d=>d.reverse());
-  return {curves,data,well};
+  return {curves,data,well,wellUnit};
 }
 function autoMap(curves){
   const map={};
   for(const [kind,names] of Object.entries(KINDS)){
-    let i=-1;for(const n of names){i=curves.findIndex((c,j)=>j>0&&(c.name===n||c.name.split(/[:_]/)[0]===n));if(i>0)break}
+    let i=-1;for(const n of names){i=curves.findIndex((c,j)=>j>0&&(c.name===n||(kind!=='TVD'&&c.name.split(/[:_]/)[0]===n)));if(i>0)break}
     map[kind]=i;
   }
   return map;
@@ -219,6 +267,7 @@ function standard(las,map,kind){
   if(kind==='DRHO'&&/KG|K\/M/.test(u))f=0.001;
   if((kind==='CALI'||kind==='BS')&&/^MM/.test(u))f=1/25.4;
   if(kind==='PRES')f=/^KPA/.test(u)?0.1450377:/^BAR/.test(u)?14.50377:/^MPA/.test(u)?145.0377:1;
+  if(kind==='TVD'||kind==='TVDSS'){const md=las.curves[0].unit;if(/^M/.test(md)&&/^F/.test(u))f=0.3048;if(/^F/.test(md)&&/^M/.test(u))f=1/0.3048}
   return d.map(v=>v*f);
 }
 const clip=(v,a=0,b=1)=>Number.isNaN(v)?NaN:Math.min(b,Math.max(a,v));
@@ -252,6 +301,8 @@ function irreducible(phie,p){
   if(p.swiM==='const')return p.swi>0?Math.min(p.swi,1):NaN;
   return !(p.bvi>0)||Number.isNaN(phie)?NaN:phie>0?Math.min(p.bvi/phie,1):1;
 }
+// negative or non-finite results are left blank
+function manual(eq,v){const k=eq?eq(v):NaN;return isFinite(k)&&k>=0?k:NaN}
 // permeability in mD from effective porosity and irreducible water saturation (fractions)
 function permeability(phie,swi,p){
   if(Number.isNaN(phie))return NaN;
@@ -259,20 +310,63 @@ function permeability(phie,swi,p){
   if(p.kM==='core')return 10**(p.kA*phie+p.kB);
   if(!(swi>0))return NaN;
   if(p.kM==='timur')return 8581*phie**4.4/swi**2;
+  if(p.kM==='wr')return p.kP>0?p.kP*phie**p.kQ/swi**p.kR:NaN;
   if(p.kM==='coates')return (100*phie**2*(1-swi)/swi)**2;
   return ((p.kM==='gas'?79:250)*phie**3/swi)**2;
 }
-function evaluate(las,map,p){
+// M-N lithology indicators: dt in us/ft, densities in g/cc, neutron in v/v
+function mn(dt,rhob,nphi,p){
+  const q=rhob-p.rhoFl;
+  return q>0?{M:0.01*(p.dtFl-dt)/q,N:(1-nphi)/q}:{M:NaN,N:NaN};
+}
+// manual permeability equation: parsed here, never run as code
+const EQ_VARS=['PHIE','PHIT','SWIRR','SW','VSH','GR','RT','DEN','NEU','DT'];
+const EQ_FN={LOG:[1,Math.log10],LOG10:[1,Math.log10],LN:[1,Math.log],EXP:[1,Math.exp],SQRT:[1,Math.sqrt],ABS:[1,Math.abs],MIN:[2,Math.min],MAX:[2,Math.max]};
+function compileEq(text){
+  const tok=[],re=/\s*(?:((?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)|([A-Za-zΦφ_][A-Za-z0-9_Φφ]*)|(\*\*|[-+*/^(),−×]))/y;
+  const src=String(text).trim();if(!src)throw Error('Enter an equation.');
+  while(re.lastIndex<src.length){
+    const at=re.lastIndex,m=re.exec(src);
+    if(!m)throw Error('Unexpected character "'+src.slice(at).trim()[0]+'".');
+    tok.push(m[1]?{num:+m[1]}:m[2]?{id:m[2].toUpperCase().replace(/^ΦE$/,'PHIE').replace(/^ΦT$/,'PHIT')}:{op:{'**':'^','−':'-','×':'*'}[m[3]]||m[3]});
+  }
+  let i=0;
+  const is=o=>tok[i]?.op===o,need=o=>{if(!is(o))throw Error('Expected "'+o+'".');i++};
+  const sum=()=>{let f=product();while(is('+')||is('-')){const o=tok[i++].op,a=f,b=product();f=o==='+'?v=>a(v)+b(v):v=>a(v)-b(v)}return f};
+  const product=()=>{let f=unary();while(is('*')||is('/')){const o=tok[i++].op,a=f,b=unary();f=o==='*'?v=>a(v)*b(v):v=>a(v)/b(v)}return f};
+  const unary=()=>{if(is('-')){i++;const a=unary();return v=>-a(v)}if(is('+')){i++;return unary()}return power()};
+  const power=()=>{const a=atom();if(!is('^'))return a;i++;const b=unary();return v=>a(v)**b(v)};
+  const atom=()=>{
+    const t=tok[i++];if(!t)throw Error('The equation ends too early.');
+    if(t.num!==undefined)return ()=>t.num;
+    if(t.op==='('){const f=sum();need(')');return f}
+    if(t.id){
+      if(Object.hasOwn(EQ_FN,t.id)){const [n,fn]=EQ_FN[t.id];need('(');const args=[sum()];while(is(',')){i++;args.push(sum())}need(')');if(args.length!==n)throw Error(t.id+' takes '+n+' value(s).');return v=>fn(...args.map(a=>a(v)))}
+      if(EQ_VARS.includes(t.id))return v=>v[t.id];
+      throw Error('Unknown name "'+t.id+'".');
+    }
+    throw Error('Unexpected "'+t.op+'".');
+  };
+  const f=sum();if(i<tok.length)throw Error('Check the equation near "'+(tok[i].op??tok[i].id??tok[i].num)+'". Write * for multiplication.');
+  return f;
+}
+function evaluate(las,map,p,survey=[]){
   const g=k=>standard(las,map,k);
-  const R={depth:las.data[0],GR:g('GR'),RT:g('RT'),RHOB:g('RHOB'),NPHI:g('NPHI'),DT:g('DT'),CALI:g('CALI'),BS:g('BS'),RS:g('RS'),RM:g('RM'),DRHO:g('DRHO'),PEF:g('PEF'),WASH:[],VSH:[],PHIT:[],PHIE:[],SW:[],RES:[],PAY:[],SWIRR:[],PERM:[]};
+  const R={depth:las.data[0],GR:g('GR'),RT:g('RT'),RHOB:g('RHOB'),NPHI:g('NPHI'),DT:g('DT'),CALI:g('CALI'),BS:g('BS'),RS:g('RS'),RM:g('RM'),DRHO:g('DRHO'),PEF:g('PEF'),WASH:[],VSH:[],PHIT:[],PHIE:[],SW:[],RES:[],PAY:[],SWIRR:[],PERM:[],M:[],N:[],TVD:[],TVDSS:[],PORNET:[],SHPOR:[]};
+  const tvd=g('TVD'),tvdss=g('TVDSS');
   const phiSh=porosity(p.rhoSh,p.nSh,p.dtSh,p);
+  let eq=null;if(p.kM==='custom'){try{eq=compileEq(p.kEq)}catch(e){R.eqError=e.message}}
   R.depth.forEach((_,i)=>{
     if(!isFinite(R.BS[i])&&p.bs!=='')R.BS[i]=+p.bs;
     R.WASH.push(R.CALI[i]-R.BS[i]>p.wash?1:0);
     const vsh=vshale(R.GR[i],p),phit=clip(porosity(R.RHOB[i],R.NPHI[i],R.DT[i],p),0,0.6);
     const phie=clip(phit-vsh*Math.max(phiSh,0),0,0.6),sw=saturation(R.RT[i],phit,phie,vsh,p);
     const res=vsh<=p.cVsh&&phie>=p.cPhi;
-    R.VSH.push(vsh);R.PHIT.push(phit);R.PHIE.push(phie);R.SW.push(sw);const swi=irreducible(phie,p),k=permeability(phie,swi,p);
+    R.VSH.push(vsh);R.PHIT.push(phit);R.PHIE.push(phie);R.SW.push(sw);const swi=irreducible(phie,p),k=p.kM!=='custom'?permeability(phie,swi,p):manual(eq,{PHIE:phie,PHIT:phit,SWIRR:swi,SW:sw,VSH:vsh,GR:R.GR[i],RT:R.RT[i],DEN:R.RHOB[i],NEU:R.NPHI[i],DT:R.DT[i]});
+    const q=mn(R.DT[i],R.RHOB[i],R.NPHI[i],p);R.M.push(q.M);R.N.push(q.N);
+    const z=map.TVD>0?tvd[i]:map.TVD===-1?NaN:survey.length?atSurvey(survey,R.depth[i])?.tvd??NaN:R.depth[i];R.TVD.push(z);
+    R.TVDSS.push(map.TVDSS>0?tvdss[i]:map.TVDSS===-1?NaN:(map.TVD===-1&&!survey.length?R.depth[i]:z)-(+p.df||0));
+    const pn=Number.isNaN(phie)?NaN:res?phie:0;R.PORNET.push(pn);R.SHPOR.push(pn===0?0:pn*(1-sw));
     R.SWIRR.push(swi);R.PERM.push(k);R.RES.push(res?1:0);R.PAY.push(res&&sw<=p.cSw&&(!(p.cK>0)||k>=p.cK)?1:0);
   });
   return R;
@@ -293,17 +387,18 @@ function parseRDT(text){
   const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&l[0]!=='#');
   if(!lines.length)return [];
   const split=l=>l.split(/[,;\t]/.test(l)?/\s*[,;\t]\s*/:/\s+/);
-  let col={d:0,p:1,mob:2,tvd:-1};
+  let col={d:0,p:1,mob:2,tvd:-1,ss:-1};
   if(isNaN(parseFloat(split(lines[0])[0]))||/[a-z]{3}/i.test(lines[0])){
     const h=split(lines.shift()).map(c=>c.toLowerCase()),find=re=>h.findIndex(c=>re.test(c));
-    col={tvd:find(/tvd/),p:find(/press|^fp|^pf/),mob:find(/mob/)};
-    col.d=h.findIndex((c,i)=>i!==col.tvd&&/dep|^md/.test(c));
+    col={ss:find(/tvd[ _-]?ss|subsea/),tvd:h.findIndex(c=>/tvd/.test(c)&&!/tvd[ _-]?ss/.test(c)),p:find(/press|^fp|^pf/),mob:find(/mob/)};
+    col.d=h.findIndex((c,i)=>i!==col.tvd&&i!==col.ss&&/dep|^md/.test(c));
     if(col.d<0)col.d=col.tvd;
+    if(col.d<0&&col.ss>=0)throw Error('Add an MD column as well as TVDss, so tests can be placed on the log.');
     if(col.d<0||(col.p<0&&col.mob<0))throw Error('RDT header needs a depth column and a pressure or mobility column.');
   }
   return lines.map((l,i)=>{
     const c=split(l),num=j=>j<0||c[j]===undefined||c[j]===''?NaN:Number(c[j]);
-    const o={d:num(col.d),p:num(col.p),mob:num(col.mob),tvd:num(col.tvd)};
+    const o={d:num(col.d),p:num(col.p),mob:num(col.mob),tvd:num(col.tvd),tvdss:num(col.ss)};
     if(!isFinite(o.d))throw Error('RDT data row '+(i+1)+' has no numeric depth.');
     return o;
   }).sort((a,b)=>a.d-b.d);
@@ -311,12 +406,163 @@ function parseRDT(text){
 // least-squares pressure gradient; returns null with fewer than two distinct depths
 function gradient(pts){
   const n=pts.length;if(n<2)return null;
-  const z=pts.map(o=>isFinite(o.tvd)?o.tvd:o.d),mz=z.reduce((a,b)=>a+b)/n,mp=pts.reduce((a,o)=>a+o.p,0)/n;
+  const z=pts.map(o=>isFinite(o.tvdss)?o.tvdss:isFinite(o.tvd)?o.tvd:o.d),mz=z.reduce((a,b)=>a+b)/n,mp=pts.reduce((a,o)=>a+o.p,0)/n;
   let szz=0,szp=0,spp=0;pts.forEach((o,i)=>{szz+=(z[i]-mz)**2;szp+=(z[i]-mz)*(o.p-mp);spp+=(o.p-mp)**2});
   if(!szz)return null;
   return {slope:szp/szz,icpt:mp-szp/szz*mz,r2:spp?szp*szp/(szz*spp):1,n};
 }
 const DEMO_RDT='MD,Formation pressure,Mobility\n2033,2933.6,210\n2039,2935.5,185\n2045,2937.6,240\n2058,2984.4,62\n2063,2990.0,48\n2069,2996.7,55\n2075,3004.3,120\n2081,3012.9,0.4\n2084,3017.3,160\n2088,3023.0,140';
+// ---- deviation survey, minimum curvature
+const RAD=Math.PI/180;
+const tangent=(inc,azi)=>[Math.sin(inc*RAD)*Math.cos(azi*RAD),Math.sin(inc*RAD)*Math.sin(azi*RAD),Math.cos(inc*RAD)];
+const ratio=b=>b<1e-7?1:2/b*Math.tan(b/2);
+// position at fraction f of the arc between two stations (n north, e east, v TVD)
+function arc(a,b,f){
+  const t1=tangent(a.inc,a.azi),t2=tangent(b.inc,b.azi);
+  const beta=Math.acos(Math.max(-1,Math.min(1,t1[0]*t2[0]+t1[1]*t2[1]+t1[2]*t2[2])));
+  const t=beta<1e-7?t1:t1.map((x,i)=>(Math.sin((1-f)*beta)*x+Math.sin(f*beta)*t2[i])/Math.sin(beta));
+  const k=f*(b.md-a.md)/2*ratio(f*beta);
+  return {md:a.md+f*(b.md-a.md),n:a.n+k*(t1[0]+t[0]),e:a.e+k*(t1[1]+t[1]),tvd:a.tvd+k*(t1[2]+t[2]),
+    inc:Math.acos(Math.max(-1,Math.min(1,t[2])))/RAD,azi:(Math.atan2(t[1],t[0])/RAD+360)%360,beta};
+}
+function parseSurvey(text){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&l[0]!=='#');
+  if(!lines.length)return [];
+  const split=l=>l.split(/[,;\t]/.test(l)?/\s*[,;\t]\s*/:/\s+/);
+  let col=[0,1,2,3];
+  if(/[a-z]{2}/i.test(lines[0])){
+    const h=split(lines.shift()).map(c=>c.toLowerCase());
+    col=[/^md|meas|depth/,/inc|dev/,/az/].map(re=>h.findIndex(c=>re.test(c)&&!/tvd/.test(c)));
+    col.push(h.findIndex(c=>/tvd|true vert/.test(c)&&!/tvd[ _-]?ss|subsea/.test(c)));
+    if(col.slice(0,3).some(i=>i<0))throw Error('Survey header needs MD, Inclination and Azimuth columns.');
+  }
+  const st=lines.map((l,i)=>{
+    const c=split(l),[md,inc,azi,tvd]=col.map(j=>c[j]===undefined||c[j]===''?NaN:Number(c[j]));
+    if(col[3]>=0&&c[col[3]]&&!isFinite(tvd))throw Error('Survey row '+(i+1)+' has a TVD that is not a number.');
+    if(tvd<0||tvd>md+0.01)throw Error('Survey row '+(i+1)+': TVD must be between 0 and MD.');
+    if(![md,inc,azi].every(isFinite))throw Error('Survey row '+(i+1)+' needs numeric MD, inclination and azimuth.');
+    if(md<0||inc<0||inc>180||azi<0||azi>360)throw Error('Survey row '+(i+1)+' is out of range (inclination 0–180°, azimuth 0–360°).');
+    return {md,inc,azi,given:tvd};
+  });
+  if(!st.length)return [];
+  for(let i=1;i<st.length;i++)if(!(st[i].md>st[i-1].md))throw Error('Survey MD must increase from row to row.');
+  if(st[0].md>0)st.unshift({md:0,inc:0,azi:st[0].azi,given:NaN,added:true});
+  // calc is the minimum-curvature TVD; tvd is your value where one is given
+  Object.assign(st[0],{n:0,e:0,calc:st[0].md,dls:0});
+  st[0].tvd=isFinite(st[0].given)?st[0].given:st[0].calc;
+  for(let i=1;i<st.length;i++){
+    const prev=st[i-1],q=arc({...prev,tvd:prev.calc},st[i],1);
+    Object.assign(st[i],{n:q.n,e:q.e,calc:q.tvd,dls:q.beta/RAD/(st[i].md-prev.md)});
+    st[i].tvd=isFinite(st[i].given)?st[i].given:q.tvd+prev.tvd-prev.calc;
+  }
+  return st;
+}
+// arc between stations, adjusted so that it passes through both station TVDs
+function seg(a,b,f){
+  const q=arc(a,b,f);q.tvd+=f*(b.tvd-arc(a,b,1).tvd);return q;
+}
+// position at any MD; null outside the surveyed interval
+function atSurvey(st,md){
+  if(!st.length||md<st[0].md||md>st[st.length-1].md)return null;
+  if(st.length===1)return {...st[0]};
+  let i=0,j=st.length-1;while(j-i>1){const m=(i+j)>>1;st[m].md<=md?i=m:j=m}
+  return seg(st[i],st[j],(md-st[i].md)/(st[j].md-st[i].md));
+}
+// every MD where the well reaches a TVD (there can be several in horizontal wells)
+function mdAtTVD(st,tvd){
+  const out=[],add=m=>{if(!out.some(o=>Math.abs(o-m)<1e-4))out.push(m)};
+  for(let i=1;i<st.length;i++){
+    const a=st[i-1],b=st[i];let f0=0,d0=a.tvd-tvd;
+    if(Math.abs(d0)<1e-7)add(a.md);
+    for(let k=1;k<=100;k++){
+      const f1=k/100,d1=seg(a,b,f1).tvd-tvd;
+      if(Math.abs(d1)<1e-7)add(a.md+f1*(b.md-a.md));
+      else if(d0*d1<0&&Math.abs(d0)>=1e-7){
+        let lo=f0,hi=f1;for(let n=0;n<50;n++){const m=(lo+hi)/2;(seg(a,b,m).tvd-tvd)*d0>0?lo=m:hi=m}
+        add(a.md+(lo+hi)/2*(b.md-a.md));
+      }
+      f0=f1;d0=d1;
+    }
+  }
+  return out;
+}
+// ---- zones: each has a top depth; its base is the next zone's depth, or the end of the log
+const isEnd=n=>/^(td|end|base)$/i.test(n.trim());
+function zonesFromTops(tops,end){
+  const list=[...tops].sort((a,b)=>a.top-b.top),out=[];
+  list.forEach((t,i)=>{if(!isEnd(t.name))out.push({name:t.name,top:t.top,bot:i<list.length-1?list[i+1].top:Math.max(end,t.top),src:t})});
+  return out;
+}
+// CSV of Zone, Depth (stops at the first blank line, so a zone export reloads)
+function parseZones(text){
+  const lines=[];for(const raw of text.replace(/^\uFEFF/,'').split(/\r?\n/)){const l=raw.trim();if(!l){if(lines.length)break;continue}if(l[0]!=='#')lines.push(l)}
+  if(!lines.length)throw Error('The zone file is empty.');
+  const split=l=>(/[,;\t]/.test(l)?l.match(/("(?:[^"]|"")*"|[^,;\t]*)([,;\t]|$)/g).slice(0,-1).map(c=>c.replace(/[,;\t]$/,'')):l.split(/\s+/)).map(c=>c.trim().replace(/^"(.*)"$/,'$1').replace(/""/g,'"'));
+  const first=split(lines[0]);let col=first.length>1?{name:0,top:1}:{name:-1,top:0};
+  if(first.every(c=>c===''||isNaN(Number(c)))){
+    const h=first.map(c=>c.toLowerCase());lines.shift();
+    col={name:h.findIndex(c=>/zone|name|unit|formation/.test(c)),top:h.findIndex(c=>/^(depth|top|md)/.test(c))};
+    if(col.top<0)throw Error('Zone file header needs Zone and Depth columns.');
+  }
+  const out=[];
+  lines.forEach((l,i)=>{
+    const c=split(l),name=c[col.name]||'Zone '+(i+1),top=c[col.top]?Number(c[col.top]):NaN;
+    if(name==='Whole Log')return;
+    if(!isFinite(top))throw Error('Zone row '+(i+1)+' needs a numeric Depth.');
+    if(out.some(z=>z.top===top))throw Error('Zone row '+(i+1)+' repeats the depth '+top+'.');
+    out.push({name,top});
+  });
+  return out.sort((a,b)=>a.top-b.top);
+}
+// ---- cement bond
+const CEMENT_KINDS={CBL:['CBL','CBLF','AMPL','AMP','AMP3FT','CBSL'],AI:['AI','AIBK','AIAV','ZAV','IMPAV','ACIMP'],GR:KINDS.GR};
+const CLASSES=['Poor / Free Pipe','Partial','Good'];
+function bondIndex(amp,p){
+  if(!(amp>0)||!(p.aFree>p.aFull)||!(p.aFull>0))return NaN;
+  return clip(Math.log(p.aFree/amp)/Math.log(p.aFree/p.aFull));
+}
+const bondClass=(bi,p)=>Number.isNaN(bi)?-1:bi>=p.biGood?2:bi>=p.biPoor?1:0;
+// thickness covered by sample i, clipped to [top,bot]
+function cover(d,i,step,top,bot){
+  const up=i?Math.min(d[i]-d[i-1],step*1.5):step,dn=i<d.length-1?Math.min(d[i+1]-d[i],step*1.5):step;
+  const a=Math.max(top,d[i]-up/2),b=Math.min(bot,d[i]+dn/2);return b>a?[a,b]:null;
+}
+const medianStep=d=>{const s=d.slice(1).map((v,i)=>v-d[i]).sort((a,b)=>a-b);return s[s.length>>1]||0};
+// cement quality between two depths: coverage, % good and longest continuous good length
+function cementStats(d,cls,top,bot){
+  const step=medianStep(d);let logged=0,good=0,run=0,best=0,end=NaN;
+  for(let i=0;i<d.length;i++){
+    const c=cover(d,i,step,top,bot);if(!c||cls[i]<0)continue;
+    const h=c[1]-c[0];logged+=h;
+    if(cls[i]===2){good+=h;run=c[0]-end<step*.5?run+h:h;end=c[1];best=Math.max(best,run)}
+  }
+  return {logged,pct:logged?good/logged*100:NaN,best};
+}
+// consecutive intervals of one class; runs thinner than min join the one above
+function cementRuns(d,cls,min){
+  const step=medianStep(d),raw=[];
+  for(let i=0;i<d.length;i++){
+    if(cls[i]<0)continue;const c=cover(d,i,step,-Infinity,Infinity),last=raw[raw.length-1];
+    if(last&&last.cls===cls[i]&&c[0]-last.bot<step*.5){last.bot=c[1];last.i1=i}else raw.push({cls:cls[i],top:c[0],bot:c[1],i0:i,i1:i});
+  }
+  const out=[];
+  for(const x of raw){
+    const last=out[out.length-1],joined=last&&x.top-last.bot<step*.5;
+    if(joined&&(x.bot-x.top<min||x.cls===last.cls)){last.bot=x.bot;last.i1=x.i1}else out.push({...x});
+  }
+  return out;
+}
+function demoCement(){
+  let seed=11;const r=()=>(seed=(seed*16807)%2147483647)/2147483647-0.5;
+  // [base depth, bond index, impedance]
+  const L=[[2012,.04,1.5],[2022,.55,2.8],[2052,.92,4.6],[2055,.6,3.1],[2074,.9,4.4],[2086,.3,2.2],[2098,.93,4.5],[2130,.88,4.3]];
+  const c={depth:[],CBL:[],AI:[],GR:[]};
+  for(let i=0;i<=850;i++){
+    const d=2000+i*.1524,z=L.find(x=>d<=x[0])||L[L.length-1],bi=clip(z[1]+r()*.08);
+    c.depth.push(d);c.CBL.push(62*(1.5/62)**bi);c.AI.push(z[2]+r()*.4);c.GR.push(NaN);
+  }
+  return c;
+}
 function demoLAS(){
   let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647-0.5;
   // [base depth, Vsh, porosity, Sw]
@@ -327,7 +573,7 @@ function demoLAS(){
     const v=clip(z[1]+r()*.08),phi=clip(z[2]+r()*.02,.02,.35),sh=v*.3;
     const sw=z[3],phit=phi+v*.08;
     const rt=Math.max(.5,1/(phit**2*sw**2/0.04+v*sw/4))*(1+r()*.12);
-    const rho=2.65-phit*1.65-v*.1+r()*.02,nphi=phit+sh-(sw<.3?.05:0)+r()*.015,dt=55.5+phit*133.5+v*20+r()*2;
+    const rho=2.65-phit*1.65-v*.1+r()*.02,nphi=phit+sh-.04*(1-v)-(sw<.3?.05:0)+r()*.015,dt=55.5+phit*133.5+v*20+r()*2;
     const rxo=Math.max(.5,1/(phit**2/0.12*.7+v*.25))*(1+r()*.1),rm=Math.sqrt(rt*rxo)*(1+r()*.08),drho=.01+r()*.02+(v>.6?.04*v:0),pef=1.8+v*1.6+r()*.15;
     rows.push([d,20+v*100+r()*8,8.5+(v>.6?1.8*v:0)+r()*.1,8.5,rt,rm,rxo,rho,nphi,dt,drho,pef].map(x=>x.toFixed(4)).join(' '));
   }
@@ -337,7 +583,7 @@ function demoLAS(){
 
 <script>
 const $=id=>document.getElementById(id);
-let pts=[],table=[],las=null,map={},R=null,P={...DEF},zones=[],view=[0,1],name='';
+let tops=[],survey=[],pts=[],table=[],las=null,map={},R=null,P={...DEF},zones=[],view=[0,1],name='';
 try{P={...DEF,...JSON.parse(localStorage.getItem('petrolog.p')||'{}')}}catch(e){}
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const fmt=(v,n=2)=>isFinite(v)?v.toFixed(n):'–';
@@ -345,64 +591,92 @@ const unit=()=>las?las.curves[0].unit:'';
 function say(t,err){$('status').textContent=t;$('status').className=err?'err':''}
 function fillParams(){for(const k in DEF)$(k).value=P[k]}
 function readParams(){
-  for(const k in DEF){const v=$(k).value;P[k]=typeof DEF[k]==='string'&&isNaN(DEF[k])||k==='rw1'||k==='t2'||k==='bs'||k==='mu'?v:v===''?NaN:+v}
+  for(const k in DEF){const v=$(k).value;P[k]=typeof DEF[k]==='string'&&isNaN(DEF[k])||k==='rw1'||k==='t2'||k==='bs'||k==='mu'||k==='df'||k==='gl'?v:v===''?NaN:+v}
   try{localStorage.setItem('petrolog.p',JSON.stringify(P))}catch(e){}
 }
+// built-in source for a mapping entry, listed above the LAS curves
+const ownOption=k=>({PRES:'FP (Psi)',MOB:'FM (mD/cP)',TVD:'TVD ('+(unit()||'M')+')',TVDSS:'TVDss ('+(unit()||'M')+')'})[k];
 function load(text,label){
   let parsed;try{parsed=parseLAS(text)}catch(e){say(e.message,true);return}
-  las=parsed;name=label;map=autoMap(las.curves);zones=[];$('rdtText').value=label==='demo'?DEMO_RDT:'';
+  las=parsed;name=label;map=autoMap(las.curves);zones=[];tops=[];survey=[];loadCement(las,label,true);$('surveyText').value='';$('rdtText').value=label==='demo'?DEMO_RDT:'';
   table=label==='demo'?parseRDT(DEMO_RDT):[];
   const d=las.data[0];view=[d[0],d[d.length-1]];
   // suggest GR end points from percentiles for real files
   if(map.GR>0&&label!=='demo'){const s=las.data[map.GR].filter(isFinite).sort((a,b)=>a-b);if(s.length){$('grMin').value=Math.round(s[Math.floor(s.length*.05)]);$('grMax').value=Math.round(s[Math.floor(s.length*.95)])}}
+  const elevation=keys=>{
+    const k=keys.find(k=>isFinite(parseFloat(las.well[k])));if(!k)return '';
+    const u=las.wellUnit[k],md=las.curves[0].unit,f=/^M/.test(md)&&/^F/.test(u)?0.3048:/^F/.test(md)&&/^M/.test(u)?1/0.3048:1;
+    return +(parseFloat(las.well[k])*f).toFixed(2);
+  };
+  $('df').value=label==='demo'?25:elevation(['EDF','DF']);
+  $('gl').value=label==='demo'?12:elevation(['EGL','GL']);
   $('map').innerHTML='';
   for(const kind in KINDS){
     const row=document.createElement('div');row.className='f';
     const lb=document.createElement('label');lb.textContent=curveName(kind);
-    const own={PRES:'FP (Psi)',MOB:'FM (mD/cP)'}[kind];lb.htmlFor='map'+kind;
+    const own=ownOption(kind);lb.htmlFor='map'+kind;
     const s=document.createElement('select');s.id='map'+kind;
     s.add(new Option('— none —',-1));if(own){s.add(new Option(own,-2));if(!(map[kind]>0))map[kind]=-2}las.curves.forEach((c,i)=>{if(i)s.add(new Option(c.name+(c.unit?' ('+c.unit+')':''),i))});
-    s.value=map[kind];s.onchange=()=>{map[kind]=+s.value;if(own)rebuild();run()};
+    s.value=map[kind];s.onchange=()=>{map[kind]=+s.value;rebuild();run()};
     row.append(lb,s);$('map').append(row);
   }
   rebuild();run();
 }
+const heightDF=()=>P.df!==''&&P.gl!==''?P.df-P.gl:null;
+// linear interpolation of a log curve at a measured depth
+function atMD(arr,md){
+  const d=R.depth;let i=0,j=d.length-1;if(md<d[0]||md>d[j])return NaN;
+  while(j-i>1){const m=(i+j)>>1;d[m]<=md?i=m:j=m}
+  return arr[i]+(arr[j]-arr[i])*(md-d[i])/(d[j]-d[i]||1);
+}
+const testTVD=o=>isFinite(o.tvd)?o.tvd:atMD(R.TVD,o.d);
+const testSS=o=>isFinite(o.tvdss)?o.tvdss:isFinite(o.tvd)&&!(map.TVDSS>0)?o.tvd-(+P.df||0):atMD(R.TVDSS,o.d);
 function run(){
-  if(!las)return;readParams();R=evaluate(las,map,P);
+  readParams();if(!las)return;R=evaluate(las,map,P,survey);
+  $('dfgl').textContent=heightDF()===null?'Enter both DF and GL to see the depth below ground level.':`Derrick floor is ${fmt(heightDF())} ${unit().toLowerCase()} above ground level.`;
+  $('kShow').textContent={timur:'k = 8581·Φe^4.4 / Swirr^2',tixier:'k = (250·Φe^3 / Swirr)^2',gas:'k = (79·Φe^3 / Swirr)^2',coates:'k = (100·Φe^2·(1−Swirr) / Swirr)^2',wr:'k = P·Φe^Q / Swirr^R',core:'log10 k = A·Φe + B',custom:'k = your equation below'}[P.kM];
+  const blank=P.kM==='custom'&&!R.eqError&&!R.PERM.some(isFinite);
+  $('kErr').textContent=R.eqError?'Equation not used: '+R.eqError:blank?'The equation gives no valid value. Check that its curves are loaded.':'';
   const need=['GR','RT',...(P.phiM==='d'?['RHOB']:P.phiM==='s'?['DT']:['RHOB','NPHI'])],miss=need.filter(k=>!(map[k]>0));
   const what=name==='demo'?'Synthetic demo data (not a real well)':name+(las.well.WELL?' · '+las.well.WELL:'');
-  say(what+' · '+R.depth.length+' samples · depth in '+(unit()||'unknown units')+(miss.length?' · Missing curves: '+miss.map(curveName).join(', ')+'. Set them under Curve mapping, or change method.':''),miss.length>0);
+  say(what+' · '+R.depth.length+' samples · depth in '+(unit()||'unknown units')+(survey.length&&R.depth[R.depth.length-1]>survey[survey.length-1].md?' · TVD is blank below the last survey station':'')+(miss.length?' · Missing curves: '+miss.map(curveName).join(', ')+'. Set them under Curve mapping, or change method.':''),miss.length>0);
   $('top').value=+view[0].toFixed(2);$('bot').value=+view[1].toFixed(2);
   drawAll();
 }
-function drawAll(){if(!R)return;if(!$('tLogs').hidden)drawLogs();if(!$('tZones').hidden)drawZones();if(!$('tX').hidden)drawX();if(!$('tR').hidden)drawRDT()}
+function drawAll(){if(!R)return;if(!$('tLogs').hidden)drawLogs();if(!$('tZones').hidden)drawZones();if(!$('tX').hidden)drawX();if(!$('tR').hidden)drawRDT();if(!$('tS').hidden)drawSurvey();if(!$('tC').hidden)drawCement()}
 
 const TRACKS=[
- {t:'Gamma Ray',c:[['GR','--gr',0,150,'GR']]},
- {t:'Caliper / Bit Size',c:[['CALI','--cal',6,16,'CALI'],['BS','--res',6,16,'BS']],wash:true},
- {t:'Resistivity',log:true,w:1.3,c:[['RS','--gr',0.2,2000,'RES_SLW'],['RM','--neu',0.2,2000,'RES_MED'],['RT','--res',0.2,2000,'RES_DEP']]},
- {t:'Density / Neutron',c:[['RHOB','--den',1.95,2.95,'DEN'],['NPHI','--neu',.45,-.15,'NEU']]},
- {t:'PEF / Correction',c:[['PEF','--dt',0,10,'PEF'],['DRHO','--vsh',-.25,.25,'DENC']]},
- {t:'Sonic',c:[['DT','--dt',140,40,'DT']]},
- {t:'Shale Volume',c:[['VSH','--vsh',0,1,'Vsh']],fill:true},
- {t:'Porosity',c:[['PHIE','--por',0,.3,'PHIE'],['PHIT','--muted',0,.3,'PHIT']]},
- {t:'Water Saturation',c:[['SW','--sw',0,1,'Sw']]},
- {t:'Permeability',log:true,perm:true,c:[['PERM','--res',0.01,10000,'PERM']]},
+ {t:'Caliper / Bit Size',c:[['CALI','--cal',6,16,'CALI','in'],['BS','--res',6,16,'BS','in']],wash:true},
+ {t:'Gamma Ray',c:[['GR','--gr',0,150,'GR','API']]},
+ {t:'Resistivity',log:true,w:1.3,c:[['RS','--gr',0.2,2000,'RES_SLW','ohm·m'],['RM','--neu',0.2,2000,'RES_MED','ohm·m'],['RT','--res',0.2,2000,'RES_DEP','ohm·m']]},
+ {t:'Density / Neutron',w:1.15,cross:true,c:[['RHOB','--den',1.95,2.95,'DEN','g/cc'],['NPHI','--neu',.45,-.15,'NEU','v/v']]},
+ {t:'Density Correction',w:1.1,c:[['PEF','--dt',0,10,'PEF','b/e'],['DRHO','--vsh',-.25,.25,'DENC','g/cc']]},
+ {t:'Sonic',c:[['DT','--dt',140,40,'DT','µs/ft']]},
+ {t:'Shale Volume',c:[['VSH','--vsh',0,1,'Vsh','v/v']],fill:'VSH'},
+ {t:'Porosity',c:[['PHIE','--por',0,.3,'Φe','v/v'],['PHIT','--muted',0,.3,'Φt','v/v']]},
+ {t:'Water Saturation',c:[['SW','--sw',0,1,'Sw','v/v']]},
+ {t:'Net Porosity/Saturation',w:1.45,c:[['PORNET','--neu',0,.3,'PORNET','v/v'],['SHPOR','--den',0,.3,'SHPOR','v/v']],fill:['PORNET','SHPOR'],solid:true},
+ {t:'Permeability',w:1.2,log:true,perm:true,c:[['PERM','--res',0.01,10000,'PERM','mD']]},
  {t:'Pay',pay:true,c:[],fix:46},
  {t:'RDT Pressure',pt:'p',c:[]},
  {t:'RDT Mobility',pt:'mob',log:true,c:[]}
 ];
-const HEAD=66,H=640,DW=62;let geom=null,hover=null;
+const DEPTHS=[[['Measured','Depth'],'MD','depth'],[['True Vertical','Depth'],'TVD','TVD'],[['True Vertical','Depth Subsea'],'TVDss','TVDSS']];
+const HEAD=106,H=700,DW=82,LEFT=DW*DEPTHS.length;let geom=null,hover=null;
 function setup(cv,w,h){const r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.font='11px system-ui';return x}
 function drawLogs(){
-  const cv=$('logs'),units=TRACKS.reduce((t,k)=>t+(k.fix?0:k.w||1),0),avail=Math.max(cv.parentElement.clientWidth,DW+46+units*100);
-  const W=(avail-DW-46)/units;cv.style.width=avail+'px';
+  const cv=$('logs'),units=TRACKS.reduce((t,k)=>t+(k.fix?0:k.w||1),0),avail=Math.max(cv.parentElement.clientWidth,LEFT+46+units*100);
+  const W=(avail-LEFT-46)/units;cv.style.width=avail+'px';
   const x=setup(cv,avail,H),[a,b]=view,Y=d=>HEAD+(d-a)/(b-a)*(H-HEAD-4),d=R.depth;
   let i0=0,i1=d.length-1;while(i0<i1&&d[i0+1]<a)i0++;while(i1>i0&&d[i1-1]>b)i1--;
   const raw=(b-a)/12,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*mag).find(v=>v>=raw);
   const ticks=[];for(let v=Math.ceil(a/st)*st;v<=b;v+=st)ticks.push(v);
-  x.fillStyle=css('--muted');x.textAlign='right';ticks.forEach(v=>x.fillText(+v.toFixed(2),DW-6,Y(v)+4));x.fillText('Depth '+unit(),DW-6,14);
-  let left=DW;
+  x.textAlign='center';
+  DEPTHS.forEach(([title,name,key],j)=>{const cx=DW*j+DW/2;
+    x.fillStyle=css('--ink');title.forEach((t,n)=>x.fillText(t,cx,13+n*13));x.fillText(name,cx,58);x.fillStyle=css('--muted');x.fillText(unit().toLowerCase(),cx,70);
+    ticks.forEach(v=>x.fillText(j?fmt(atMD(R[key],v),0):+v.toFixed(2),cx,Math.max(HEAD+11,Y(v)+4)));
+    x.strokeStyle=css('--line');x.strokeRect(DW*j+.5,HEAD+.5,DW,H-HEAD-5)});
+  let left=LEFT;
   for(const T of TRACKS){
     const w=T.fix||W*(T.w||1),L=left;left+=w;
     x.strokeStyle=css('--grid');x.lineWidth=1;x.beginPath();
@@ -418,29 +692,32 @@ function drawLogs(){
       const key=T.pt,vals=pts.map(o=>o[key]).filter(v=>isFinite(v)&&(key!=='mob'||v>0));
       let lo=0.01,hi=10000;
       if(key==='p'){lo=0;hi=10000}
-      x.textAlign='center';x.fillStyle=css(key==='p'?'--den':'--por');x.fillText(key==='p'?'FT_PRES':'FT_MOB',L+w/2,42);x.fillStyle=css('--ink');x.fillText(key==='p'?'psi':'mD/cP',L+w/2,56);
-      if(vals.length){x.textAlign='left';x.fillText(lo,L+3,28);x.textAlign='right';x.fillText(hi,L+w-3,28)}else{x.textAlign='center';x.fillText('no data',L+w/2,28)}
+      x.textAlign='center';x.fillStyle=css(key==='p'?'--den':'--por');x.fillText(key==='p'?'FT_PRES':'FT_MOB',L+w/2,30);x.fillStyle=css('--muted');x.fillText(key==='p'?'psi':'mD/cP',L+w/2,42);
+      if(vals.length){x.fillStyle=css('--ink');x.textAlign='left';x.fillText(lo,L+3,54);x.textAlign='right';x.fillText(hi,L+w-3,54)}else{x.textAlign='center';x.fillText('no data',L+w/2,54)}
       x.save();x.beginPath();x.rect(L,HEAD,w,H-HEAD-4);x.clip();x.fillStyle=css(key==='p'?'--den':'--por');
       for(const o of pts){const v=o[key];if(!isFinite(v)||(key==='mob'&&v<=0))continue;const f=key==='mob'?Math.log(v/lo)/Math.log(hi/lo):(v-lo)/(hi-lo);x.beginPath();x.arc(L+f*w,Y(o.d),3.5,0,7);x.fill()}
       x.restore();
     }
-    T.c.forEach(([k,col,lo,hi,label],j)=>{
-      x.fillStyle=x.strokeStyle=css(col);x.textAlign='left';const y=28+j*14;x.fillText(''+lo,L+3,y);x.textAlign='right';x.fillText(''+hi,L+w-3,y);x.textAlign='center';x.fillText(label,L+w/2,y);
+    if(T.cross){const [rho,neu]=T.c,f=(v,c)=>L+(v-c[2])/(c[3]-c[2])*w;
+      x.save();x.beginPath();x.rect(L,HEAD,w,H-HEAD-4);x.clip();x.fillStyle='#ffd83d';
+      for(let i=i0;i<=i1;i++){const xd=f(R.RHOB[i],rho),xn=f(R.NPHI[i],neu);if(!(xd<xn))continue;const y0=Y(i?(d[i-1]+d[i])/2:d[i]),y1=Y(i<d.length-1?(d[i]+d[i+1])/2:d[i]);x.fillRect(xd,y0,xn-xd,y1-y0+.5)}
+      x.restore()}
+    T.c.forEach(([k,col,lo,hi,label,u],j)=>{
+      x.fillStyle=x.strokeStyle=css(col);x.textAlign='left';const y=30+j*28;x.fillText(''+lo,L+3,y);x.textAlign='right';x.fillText(''+hi,L+w-3,y);x.textAlign='center';x.fillText(label,L+w/2,y);x.fillStyle=css('--muted');x.fillText(u,L+w/2,y+12);x.fillStyle=css(col);
       const X=v=>L+(T.log?Math.log(v/lo)/Math.log(hi/lo):(v-lo)/(hi-lo))*w;
       x.save();x.beginPath();x.rect(L,HEAD,w,H-HEAD-4);x.clip();
-      if(T.fill){x.globalAlpha=.3;for(let i=i0;i<=i1;i++){const v=R[k][i];if(!isFinite(v))continue;const y0=Y(i?(d[i-1]+d[i])/2:d[i]),y1=Y(i<d.length-1?(d[i]+d[i+1])/2:d[i]);x.fillRect(L,y0,X(v)-L,y1-y0+.5)}x.globalAlpha=1}
+      if([].concat(T.fill).includes(k)){x.globalAlpha=T.solid?1:.3;for(let i=i0;i<=i1;i++){const v=R[k][i];if(!isFinite(v))continue;const y0=Y(i?(d[i-1]+d[i])/2:d[i]),y1=Y(i<d.length-1?(d[i]+d[i+1])/2:d[i]);x.fillRect(L,y0,X(v)-L,y1-y0+.5)}x.globalAlpha=1}
       x.lineWidth=1.3;x.setLineDash(k==='PHIT'||k==='CALI'||k==='RM'?[4,3]:k==='RS'?[1,3]:[]);x.beginPath();let pen=false;
       for(let i=i0;i<=i1;i++){const v=R[k][i];if(!isFinite(v)||(T.log&&v<=0)){pen=false;continue}pen?x.lineTo(X(v),Y(d[i])):x.moveTo(X(v),Y(d[i]));pen=true}
       x.stroke();x.restore();
     });
-    if(T.perm){x.fillStyle=css('--ink');x.textAlign='center';x.fillText('mD',L+w/2,56)}
-    if(T.perm&&+P.mu>0){x.save();x.beginPath();x.rect(L,HEAD,w,H-HEAD-4);x.clip();x.fillStyle=css('--por');for(const o of pts){const v=o.mob*+P.mu;if(v>0){x.beginPath();x.arc(L+Math.log(v/.01)/Math.log(1e6)*w,Y(o.d),3.5,0,7);x.fill()}}x.restore();x.textAlign='center';x.fillText('FT_MOB × µ',L+w/2,42)}
+    if(T.perm&&+P.mu>0){x.save();x.beginPath();x.rect(L,HEAD,w,H-HEAD-4);x.clip();x.fillStyle=css('--por');for(const o of pts){const v=o.mob*+P.mu;if(v>0){x.beginPath();x.arc(L+Math.log(v/.01)/Math.log(1e6)*w,Y(o.d),3.5,0,7);x.fill()}}x.restore();x.textAlign='center';x.fillText('FT_MOB × µ',L+w/2,58);x.fillStyle=css('--muted');x.fillText('mD',L+w/2,70)}
     if(T.pay){x.save();x.beginPath();x.rect(L,HEAD,w,H-HEAD-4);x.clip();x.fillStyle=css('--pay');
       for(let i=i0;i<=i1;i++)if(R.PAY[i]){const y0=Y(i?(d[i-1]+d[i])/2:d[i]),y1=Y(i<d.length-1?(d[i]+d[i+1])/2:d[i]);x.fillRect(L+4,y0,w-8,y1-y0+.5)}x.restore()}
   }
   x.strokeStyle=css('--accent');x.fillStyle=css('--accent');x.textAlign='left';x.lineWidth=1;
-  for(const z of zones)for(const v of[z.top,z.bot])if(v>=a&&v<=b){x.setLineDash([6,3]);x.beginPath();x.moveTo(DW,Y(v));x.lineTo(left,Y(v));x.stroke();x.setLineDash([]);if(v===z.top)x.fillText(z.name,DW+4,Y(v)+12)}
-  if(hover!==null&&hover>=a&&hover<=b){x.beginPath();x.moveTo(DW,Y(hover));x.lineTo(left,Y(hover));x.stroke()}
+  for(const z of zones)for(const v of[z.top,z.bot])if(v>=a&&v<=b){x.setLineDash([6,3]);x.beginPath();x.moveTo(LEFT,Y(v));x.lineTo(left,Y(v));x.stroke();x.setLineDash([]);if(v===z.top)x.fillText(z.name,LEFT+4,Y(v)+12)}
+  if(hover!==null&&hover>=a&&hover<=b){x.beginPath();x.moveTo(0,Y(hover));x.lineTo(left,Y(hover));x.stroke()}
   geom={a,b};
 }
 function setView(a,b){
@@ -459,26 +736,29 @@ function readout(e){
   const dep=geom.a+(y-HEAD)/(H-HEAD-4)*(geom.b-geom.a);let i=0,j=R.depth.length-1;
   while(j-i>1){const m=(i+j)>>1;R.depth[m]<dep?i=m:j=m}
   const k=dep-R.depth[i]<R.depth[j]-dep?i:j;hover=R.depth[k];
-  $('read').textContent=`${fmt(hover)} ${unit()} | GR ${fmt(R.GR[k],0)} | CALI ${fmt(R.CALI[k])} | BS ${fmt(R.BS[k])} | RES_SLW ${fmt(R.RS[k])} | RES_MED ${fmt(R.RM[k])} | RES_DEP ${fmt(R.RT[k])} | PEF ${fmt(R.PEF[k])} | DENC ${fmt(R.DRHO[k],3)} | DEN ${fmt(R.RHOB[k])} | NEU ${fmt(R.NPHI[k],3)} | Vsh ${fmt(R.VSH[k])} | PHIE ${fmt(R.PHIE[k],3)} | Sw ${fmt(R.SW[k])} | Swirr ${fmt(R.SWIRR[k])} | PERM ${fmt(R.PERM[k])} mD${R.PAY[k]?' | PAY':''}${R.WASH[k]?' | WASHOUT':''}${near(dep)}`;
+  $('read').textContent=`MD ${fmt(hover)} ${unit()} | TVD ${fmt(R.TVD[k])} | TVDss ${fmt(R.TVDSS[k])} |${heightDF()===null?'':` TVD Below GL ${fmt(R.TVD[k]-heightDF())} |`} GR ${fmt(R.GR[k],0)} | CALI ${fmt(R.CALI[k])} | BS ${fmt(R.BS[k])} | RES_SLW ${fmt(R.RS[k])} | RES_MED ${fmt(R.RM[k])} | RES_DEP ${fmt(R.RT[k])} | PEF ${fmt(R.PEF[k])} | DENC ${fmt(R.DRHO[k],3)} | DEN ${fmt(R.RHOB[k])} | NEU ${fmt(R.NPHI[k],3)} | Vsh ${fmt(R.VSH[k])} | Φe ${fmt(R.PHIE[k],3)} | Φt ${fmt(R.PHIT[k],3)} | Sw ${fmt(R.SW[k])} | PORNET ${fmt(R.PORNET[k],3)} | SHPOR ${fmt(R.SHPOR[k],3)} | Swirr ${fmt(R.SWIRR[k])} | PERM ${fmt(R.PERM[k])} mD${R.PAY[k]?' | PAY':''}${R.WASH[k]?' | WASHOUT':''}${near(dep)}`;
   drawLogs();
 }
-const allZones=()=>{const d=R.depth;return [...zones,{name:'Whole log',top:d[0],bot:d[d.length-1],all:true}]};
-const COLS=['Zone','Top','Base','Gross','Net reservoir','Net pay','N/G','Avg φe','Avg Sw','Avg Vsh','HCPV (φ·So·h)','k geom. mean (mD)','kh (mD·thickness)'];
+const allZones=()=>{const d=R.depth;return [...zones,{name:'Whole Log',top:d[0],bot:d[d.length-1],all:true}]};
+const COLS=['Zone','Top','Base','Gross','Net Reservoir','Net Pay','N/G','Avg Φe','Avg Sw','Avg Vsh','HCPV (φ·So·h)','K Geom. Mean (mD)','Kh (mD·Thickness)'];
 const zoneRow=z=>{const s=summarize(R,z.top,z.bot);return [z.name,fmt(z.top),fmt(z.bot),fmt(s.gross),fmt(s.res),fmt(s.pay),fmt(s.ntg),fmt(s.phi,3),fmt(s.sw),fmt(s.vsh),fmt(s.hc),fmt(s.k,1),fmt(s.kh,0)]};
+function setTops(list){
+  tops=list;zones=zonesFromTops(tops,R?R.depth[R.depth.length-1]:Infinity);
+}
 function drawZones(){
   const t=$('sum');t.innerHTML='';
   const tr=(cells,tag)=>{const row=t.insertRow();for(const c of cells){const e=document.createElement(tag);e.textContent=c;row.append(e)}return row};
   tr([...COLS,''],'th');
-  allZones().forEach((z,i)=>{const row=tr([...zoneRow(z),''],'td');if(!z.all){const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{zones.splice(i,1);drawZones()};row.lastChild.append(b)}});
+  allZones().forEach((z,i)=>{const row=tr([...zoneRow(z),''],'td');if(!z.all){const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{setTops(tops.filter(t=>t!==z.src));drawZones()};row.lastChild.append(b)}});
 }
 function axes(cv,xr,yr,xl,yl,log){
   const w=cv.parentElement.clientWidth-22,h=380,c=setup(cv,w,h),m={l:48,r:12,t:10,b:36};
   const f=(v,[a,b])=>log?Math.log(v/a)/Math.log(b/a):(v-a)/(b-a);
   const X=v=>m.l+f(v,xr)*(w-m.l-m.r),Y=v=>h-m.b-f(v,yr)*(h-m.t-m.b);
-  const ticks=([a,b])=>{if(log)return [.001,.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,1000].filter(v=>v>=Math.min(a,b)&&v<=Math.max(a,b));const o=[];const lo=Math.min(a,b),hi=Math.max(a,b),st=hi-lo>.8?.2:.1;for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)o.push(+v.toFixed(2));return o};
+  const ticks=([a,b])=>{if(log){const o=[];for(let e=-3;e<=3;e++)for(let k=1;k<10;k++){const v=+(k*10**e).toPrecision(1);if(v>=Math.min(a,b)&&v<=Math.max(a,b))o.push(v)}return o}const o=[];const lo=Math.min(a,b),hi=Math.max(a,b),st=hi-lo>.8?.2:.1;for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)o.push(+v.toFixed(2));return o};
   c.strokeStyle=css('--grid');c.fillStyle=css('--muted');
-  for(const v of ticks(xr)){c.beginPath();c.moveTo(X(v),m.t);c.lineTo(X(v),h-m.b);c.stroke();c.textAlign='center';c.fillText(v,X(v),h-m.b+14)}
-  for(const v of ticks(yr)){c.beginPath();c.moveTo(m.l,Y(v));c.lineTo(w-m.r,Y(v));c.stroke();c.textAlign='right';c.fillText(v,m.l-5,Y(v)+4)}
+  for(const v of ticks(xr)){c.beginPath();c.moveTo(X(v),m.t);c.lineTo(X(v),h-m.b);c.stroke();c.textAlign='center';if(!log||Number.isInteger(+Math.log10(v).toFixed(6)))c.fillText(v,X(v),h-m.b+14)}
+  for(const v of ticks(yr)){c.beginPath();c.moveTo(m.l,Y(v));c.lineTo(w-m.r,Y(v));c.stroke();c.textAlign='right';if(!log||Number.isInteger(+Math.log10(v).toFixed(6)))c.fillText(v,m.l-5,Y(v)+4)}
   c.textAlign='center';c.fillStyle=css('--ink');c.fillText(xl,(w+m.l)/2,h-6);c.save();c.translate(11,h/2);c.rotate(-Math.PI/2);c.fillText(yl,0,0);c.restore();
   c.save();c.beginPath();c.rect(m.l,m.t,w-m.l-m.r,h-m.t-m.b);c.clip();
   return {c,X,Y};
@@ -486,18 +766,26 @@ function axes(cv,xr,yr,xl,yl,log){
 function drawX(){
   const idx=R.depth.map((_,i)=>i).filter(i=>R.depth[i]>=view[0]&&R.depth[i]<=view[1]);
   const col=v=>isFinite(v)?`hsl(${210-175*v} 60% 48%)`:css('--muted');
-  let g=axes($('ndx'),[-.05,.45],[3,1.9],'Neutron porosity (v/v)','Bulk density (g/cc)');
+  let g=axes($('ndx'),[-.05,.45],[3,1.9],'Neutron Porosity (v/v)','Bulk Density (g/cc)');
   for(const i of idx)if(isFinite(R.NPHI[i]+R.RHOB[i])){g.c.fillStyle=col(R.VSH[i]);g.c.fillRect(g.X(R.NPHI[i])-1.5,g.Y(R.RHOB[i])-1.5,3,3)}
   [['Sandstone',2.65,-.02],['Limestone',2.71,0],['Dolomite',2.87,.02]].forEach(([n,rho,nphi])=>{
     g.c.strokeStyle=g.c.fillStyle=css('--ink');g.c.beginPath();g.c.moveTo(g.X(nphi),g.Y(rho));g.c.lineTo(g.X(.45),g.Y(rho-(rho-P.rhoFl)*(.45-nphi)/(1-nphi)));g.c.stroke();g.c.textAlign='left';g.c.fillText(n,g.X(nphi)+3,g.Y(rho)-3)});
   g.c.restore();
-  g=axes($('pick'),[.1,1000],[.01,1],'RES_DEP (ohm·m)','Total porosity (v/v)',true);
+  g=axes($('mnx'),[.3,.8],[.5,1.1],'N','M');
+  let n=0;for(const i of idx)if(isFinite(R.M[i]+R.N[i])){n++;g.c.fillStyle=col(R.VSH[i]);g.c.fillRect(g.X(R.N[i])-1.5,g.Y(R.M[i])-1.5,3,3)}
+  const minerals=[['Quartz',55.5,2.65,-.02,7,-4],['Calcite',47.5,2.71,0,7,-6],['Dolomite',43.5,2.87,.02,-62,-6],['Anhydrite',50,2.98,-.01,-66,12],['Gypsum',52,2.35,.49,7,4],['Shale',P.dtSh,P.rhoSh,P.nSh,7,12]].map(([name,dt,rho,nphi,dx,dy])=>({name,dx,dy,...mn(dt,rho,nphi,P)})).filter(o=>isFinite(o.M+o.N));
+  g.c.strokeStyle=g.c.fillStyle=css('--ink');g.c.lineWidth=1;
+  g.c.beginPath();minerals.slice(0,3).forEach((o,i)=>g.c[i?'lineTo':'moveTo'](g.X(o.N),g.Y(o.M)));g.c.closePath();g.c.stroke();
+  for(const o of minerals){g.c.fillRect(g.X(o.N)-3.5,g.Y(o.M)-3.5,7,7);g.c.textAlign='left';g.c.fillText(o.name,g.X(o.N)+o.dx,g.Y(o.M)+o.dy)}
+  g.c.restore();
+  if(!n){const c=$('mnx').getContext('2d');c.fillStyle=css('--den');c.textAlign='left';c.fillText('Needs DT, DEN and NEU curves in the depth range.',56,24)}
+  g=axes($('pick'),[.1,1000],[.01,1],'RES_DEP (ohm·m), Log Scale','Φt (v/v), Log Scale',true);
   for(const i of idx)if(R.RT[i]>0&&R.PHIT[i]>0){g.c.fillStyle=col(R.VSH[i]);g.c.fillRect(g.X(R.RT[i])-1.5,g.Y(R.PHIT[i])-1.5,3,3)}
-  if(P.rw>0)for(const s of[1,.75,.5,.25]){const rt=phi=>P.a*P.rw/(phi**P.m*s**P.n);g.c.strokeStyle=g.c.fillStyle=css('--ink');g.c.beginPath();g.c.moveTo(g.X(rt(.01)),g.Y(.01));g.c.lineTo(g.X(rt(1)),g.Y(1));g.c.stroke();g.c.textAlign='left';const ly={1:.7,.75:.5,.5:.7,.25:.5}[s];g.c.fillText(s*100+'%',g.X(rt(ly))+3,g.Y(ly))}
+  if(P.rw>0)for(const s of[1,.75,.5,.25]){const rt=phi=>P.a*P.rw/(phi**P.m*s**P.n);g.c.strokeStyle=g.c.fillStyle=css('--ink');g.c.beginPath();g.c.moveTo(g.X(rt(.01)),g.Y(.01));g.c.lineTo(g.X(rt(1)),g.Y(1));g.c.stroke();g.c.textAlign='left';const ly=.4;g.c.fillText(s*100+'%',g.X(rt(ly))+3,g.Y(ly))}
   g.c.restore();
 }
 function drawRDT(){
-  const min=+$('minMob').value||0,use=pts.filter(o=>o.d>=view[0]&&o.d<=view[1]&&isFinite(o.p)&&!(o.mob<min)),g=gradient(use);
+  const min=+$('minMob').value||0,use=pts.filter(o=>o.d>=view[0]&&o.d<=view[1]&&isFinite(o.p)&&!(o.mob<min)),g=gradient(use.map(o=>({p:o.p,tvdss:testSS(o),d:o.d})).filter(o=>isFinite(o.tvdss)));
   if(!g)$('grad').textContent='Need at least two usable pressure tests in the depth range to fit a gradient.';
   else{
     const ft=/^F/i.test(unit()),psift=g.slope/(ft?1:3.28084),rho=psift/0.4335;
@@ -506,18 +794,18 @@ function drawRDT(){
   }
   const all=pts.filter(o=>isFinite(o.p)),cv=$('pz'),w=cv.parentElement.clientWidth,h=360,c=setup(cv,w,h);
   if(all.length){
-    const z=o=>isFinite(o.tvd)?o.tvd:o.d,pad=(a,b)=>{const q=(b-a)*.08||5;return[a-q,b+q]};
+    const z=testSS,pad=(a,b)=>{const q=(b-a)*.08||5;return[a-q,b+q]};
     const [p0,p1]=pad(Math.min(...all.map(o=>o.p)),Math.max(...all.map(o=>o.p))),[z0,z1]=pad(Math.min(...all.map(z)),Math.max(...all.map(z)));
     const X=v=>64+(v-p0)/(p1-p0)*(w-78),Y=v=>10+(v-z0)/(z1-z0)*(h-50);
     for(let i=0;i<=5;i++){const pv=p0+(p1-p0)*i/5,zv=z0+(z1-z0)*i/5;c.strokeStyle=css('--grid');c.beginPath();c.moveTo(X(pv),10);c.lineTo(X(pv),h-40);c.moveTo(64,Y(zv));c.lineTo(w-14,Y(zv));c.stroke();c.fillStyle=css('--muted');c.textAlign='center';c.fillText(pv.toFixed(0),X(pv),h-26);c.textAlign='right';c.fillText(zv.toFixed(0),58,Y(zv)+4)}
-    c.fillStyle=css('--ink');c.textAlign='center';c.fillText('Formation pressure (psi)',w/2,h-8);c.save();c.translate(12,h/2);c.rotate(-Math.PI/2);c.fillText('Depth ('+unit()+')',0,0);c.restore();
+    c.fillStyle=css('--ink');c.textAlign='center';c.fillText('Formation Pressure (psi)',w/2,h-8);c.save();c.translate(12,h/2);c.rotate(-Math.PI/2);c.fillText('TVDss ('+unit()+')',0,0);c.restore();
     for(const o of all){c.beginPath();c.arc(X(o.p),Y(z(o)),4,0,7);if(use.includes(o)){c.fillStyle=css('--den');c.fill()}else{c.strokeStyle=css('--muted');c.stroke()}}
     if(g){const a=Math.min(...use.map(z)),b=Math.max(...use.map(z));c.strokeStyle=css('--accent');c.lineWidth=2;c.beginPath();c.moveTo(X(g.icpt+g.slope*a),Y(a));c.lineTo(X(g.icpt+g.slope*b),Y(b));c.stroke()}
   }
   const t=$('rdtTab');t.innerHTML='';
   const tr=(cells,tag)=>{const row=t.insertRow();for(const v of cells){const e=document.createElement(tag);e.textContent=v;row.append(e)}};
-  tr(['MD','TVD','Pressure (psi)','Mobility (mD/cP)','In fit'],'th');
-  pts.forEach(o=>tr([fmt(o.d),fmt(o.tvd),fmt(o.p,1),fmt(o.mob),use.includes(o)?'Yes':'No'],'td'));
+  tr(['MD','TVD','TVDss','Pressure (psi)','Mobility (mD/cP)','In Fit'],'th');
+  pts.forEach(o=>tr([fmt(o.d),fmt(testTVD(o)),fmt(testSS(o)),fmt(o.p,1),fmt(o.mob),use.includes(o)?'Yes':'No'],'td'));
 }
 function applyRDT(){
   try{table=parseRDT($('rdtText').value)}catch(e){say(e.message,true);return}
@@ -529,28 +817,161 @@ function applyRDT(){
 function rebuild(){
   if(!las){pts=table;return}
   const own=(v,kind)=>map[kind]===-2?v:NaN;
-  const out=table.map(o=>({d:o.d,tvd:o.tvd,p:own(o.p,'PRES'),mob:own(o.mob,'MOB')}));
+  const out=table.map(o=>({d:o.d,tvd:o.tvd,tvdss:o.tvdss,p:own(o.p,'PRES'),mob:own(o.mob,'MOB')}));
   const p=standard(las,map,'PRES'),m=standard(las,map,'MOB');let on=false;
-  las.data[0].forEach((d,i)=>{const has=isFinite(p[i])||isFinite(m[i]);if(has&&!on)out.push({d,p:p[i],mob:m[i],tvd:NaN});on=has});
+  las.data[0].forEach((d,i)=>{const has=isFinite(p[i])||isFinite(m[i]);if(has&&!on)out.push({d,p:p[i],mob:m[i],tvd:NaN,tvdss:NaN});on=has});
   pts=out.filter(o=>isFinite(o.p)||isFinite(o.mob)).sort((a,b)=>a.d-b.d);
+}
+function table2(t,head,rows){
+  t.innerHTML='';
+  const tr=(cells,tag)=>{const row=t.insertRow();for(const v of cells){const e=document.createElement(tag);e.textContent=v;row.append(e)}};
+  tr(head,'th');rows.forEach(c=>tr(c,'td'));
+}
+const dlsSpan=()=>/^F/i.test(unit())?100:30;
+const surveyHead=()=>['MD','Inclination (°)','Azimuth (°)','TVD','TVD Calculated','Difference','TVDss','North','East','Displacement','DLS (°/'+dlsSpan()+' '+(unit().toLowerCase()||'m')+')'];
+const surveyRows=()=>survey.map(o=>[fmt(o.md),fmt(o.inc),fmt(o.azi),fmt(o.tvd),fmt(o.calc),fmt(o.tvd-o.calc),fmt(o.tvd-(+P.df||0)),fmt(o.n),fmt(o.e),fmt(Math.hypot(o.n,o.e)),fmt(o.dls*dlsSpan())]);
+function surveyCheck(){
+  const given=survey.filter(o=>isFinite(o.given));if(!given.length)return '';
+  const worst=Math.max(...given.map(o=>Math.abs(o.tvd-o.calc)));
+  return ' Your TVD is used at '+given.length+' station(s); largest difference from the calculated TVD is '+fmt(worst)+(worst>1?'. Check the TVD, inclination and azimuth values.':'.');
+}
+function drawSurvey(){
+  table2($('sTab'),surveyHead(),surveyRows());
+  $('sNote').textContent=(survey.length?'Minimum curvature.'+(survey[0].added?' A vertical tie-in at MD 0 was added above your first station.':''):'No survey applied, so the well is treated as vertical (TVD = MD).')+(P.df===''?' DF is blank, so TVDss equals TVD.':' TVDss = TVD − DF ('+P.df+').')+surveyCheck();
+  calc();
+}
+function calc(){
+  const out=$('cOut'),v=+$('cVal').value,from=$('cFrom').value,df=+P.df||0;
+  if($('cVal').value===''){out.textContent='Enter a depth to convert.';return}
+  const tvd=from==='ss'?v+df:v;
+  const mds=from==='md'?[v]:survey.length?mdAtTVD(survey,tvd):[tvd];
+  const rows=mds.map(md=>survey.length?atSurvey(survey,md):{md,tvd:md,inc:0,azi:NaN,n:0,e:0}).filter(Boolean);
+  if(!rows.length){out.textContent='That depth is outside the surveyed interval.';return}
+  const t=document.createElement('table');out.replaceChildren(t);
+  table2(t,['MD','TVD','TVDss','Inclination (°)','Azimuth (°)','North','East'],rows.map(o=>[fmt(o.md),fmt(o.tvd),fmt(o.tvd-df),fmt(o.inc),fmt(o.azi),fmt(o.n),fmt(o.e)]));
+}
+function applySurvey(){
+  let st;try{st=parseSurvey($('surveyText').value)}catch(e){say(e.message,true);return}
+  survey=st;
+  // an applied survey takes over from any TVD or TVDss curve
+  if(las&&st.length)for(const k of ['TVD','TVDSS']){map[k]=-2;$('map'+k).value=-2}
+  run();drawAll();if(st.length)say(st.length+' survey stations applied.');
+}
+let cemSrc=null,cemMap={},cemData=null,cemView=[0,1],cemGeom=null;
+function loadCement(file,label,fromMain){
+  cemSrc=null;cemData=null;cemMap={};$('cemMap').innerHTML='';
+  if(fromMain&&label==='demo'){cemData={...demoCement(),GR:file.data[1]};resetCemView();return}
+  const m={};for(const [k,names] of Object.entries(CEMENT_KINDS)){m[k]=-1;for(const n of names){const i=file.curves.findIndex((c,j)=>j>0&&c.name.split(/[:_]/)[0]===n);if(i>0){m[k]=i;break}}}
+  if(fromMain&&m.CBL<0&&m.AI<0)return;
+  cemSrc=file;cemMap=m;
+  for(const k in CEMENT_KINDS){
+    const lb=document.createElement('label');lb.textContent=k+' ';const sel=document.createElement('select');
+    sel.add(new Option('— none —',-1));file.curves.forEach((c,i)=>{if(i)sel.add(new Option(c.name+(c.unit?' ('+c.unit+')':''),i))});
+    sel.value=m[k];sel.onchange=()=>{cemMap[k]=+sel.value;buildCement();drawCement()};lb.append(sel);$('cemMap').append(lb);
+  }
+  buildCement();resetCemView();
+}
+function buildCement(){
+  const md=unit(),own=cemSrc.curves[0].unit,f=/^M/.test(md)&&/^F/.test(own)?0.3048:/^F/.test(md)&&/^M/.test(own)?1/0.3048:1;
+  const get=k=>cemMap[k]>0?cemSrc.data[cemMap[k]]:cemSrc.data[0].map(()=>NaN);
+  cemData={depth:cemSrc.data[0].map(v=>v*f),CBL:get('CBL'),AI:get('AI'),GR:get('GR')};
+}
+function resetCemView(){const d=cemData.depth,sh=+P.cShift||0;cemView=[d[0]+sh,d[d.length-1]+sh]}
+// cement curves on the shifted depth, with bond index and class
+function cementNow(){
+  if(!cemData)return null;
+  const d=cemData.depth.map(v=>v+(+P.cShift||0)),bi=cemData.CBL.map(a=>bondIndex(a,P));
+  return {...cemData,depth:d,BI:bi,cls:bi.map(v=>bondClass(v,P))};
+}
+const cemColor=c=>['#d9453a','#e8a317','#2e9e55'][c];
+const ISO_HEAD=['Interval','Top','Base','Logged','Good %','Longest Good','Result'];
+function isoRows(c){
+  const rows=[],list=[...zones].sort((a,b)=>a.top-b.top);
+  const add=(name,top,bot,between)=>{
+    const t=cementStats(c.depth,c.cls,top,bot),full=t.logged>=(bot-top)*.98;
+    const result=!between?(!t.logged?'Not logged':t.pct>=80?'Mostly good':t.pct>=40?'Mixed':'Mostly not good'):t.best>=P.isoMin?'Isolated':full?'Not isolated':'Not fully logged';
+    rows.push([name,fmt(top),fmt(bot),fmt(t.logged),fmt(t.pct,0),fmt(t.best),result]);
+  };
+  list.forEach((z,i)=>{add(z.name,z.top,z.bot,false);const n=list[i+1],L=+P.isoMin||0;if(n&&L>0)add('Boundary '+z.name+' / '+n.name,n.top-L,n.top+L,true)});
+  return rows;
+}
+const INT_HEAD=['Top','Base','Thickness','Quality','Avg CBL (mV)','Avg BI','Avg AI (MRayl)'];
+function intervalRows(c){
+  const avg=(a,x)=>{const v=a.slice(x.i0,x.i1+1).filter(isFinite);return v.length?v.reduce((s,n)=>s+n)/v.length:NaN};
+  return cementRuns(c.depth,c.cls,+P.cemMin||0).map(x=>[fmt(x.top),fmt(x.bot),fmt(x.bot-x.top),CLASSES[x.cls],fmt(avg(c.CBL,x),1),fmt(avg(c.BI,x)),fmt(avg(c.AI,x))]);
+}
+function drawCement(){
+  const c=cementNow(),cv=$('cemLog'),avail=Math.max(cv.parentElement.clientWidth,560),h=600,top=56;cv.style.width=avail+'px';
+  const x=setup(cv,avail,h);cemGeom=null;
+  if(!c){x.fillStyle=css('--muted');x.fillText('Load a cased-hole LAS file with a CBL curve.',8,20);table2($('isoTab'),ISO_HEAD,[]);table2($('cemTab'),INT_HEAD,[]);return}
+  const [a,b]=cemView,DC=92,w=(avail-DC-2)/5,d=c.depth,Y=v=>top+(v-a)/(b-a)*(h-top-4),step=medianStep(d);
+  $('cemTop').value=+a.toFixed(2);$('cemBot').value=+b.toFixed(2);
+  x.textAlign='center';x.fillStyle=css('--ink');x.fillText('Measured Depth',DC/2,13);x.fillStyle=css('--muted');x.fillText('MD ('+(unit().toLowerCase()||'m')+')',DC/2,30);
+  for(let i=0;i<=10;i++){const v=a+(b-a)*i/10;x.fillText(v.toFixed(1),DC/2,Math.min(h-6,Math.max(top+11,Y(v)+4)));x.strokeStyle=css('--grid');x.beginPath();x.moveTo(DC,Y(v));x.lineTo(avail-2,Y(v));x.stroke()}
+  [['Gamma Ray','GR','API',0,150,'--gr'],['CBL Amplitude','CBL','mV',0,100,'--res'],['Bond Index','BI','v/v',0,1,'--neu'],['Acoustic Impedance','AI','MRayl',0,8,'--dt'],['Cement Quality']].forEach(([title,key,u,lo,hi,col],j)=>{
+    const L=DC+w*j;x.strokeStyle=css('--line');x.strokeRect(L+.5,top+.5,w,h-top-5);x.textAlign='center';x.fillStyle=css('--ink');x.fillText(title,L+w/2,13);
+    x.save();if(key){x.fillStyle=css(col);x.fillText(key,L+w/2,30);x.fillStyle=css('--muted');x.fillText(u,L+w/2,44);x.textAlign='left';x.fillText(lo,L+3,30);x.textAlign='right';x.fillText(hi,L+w-3,30)}
+    x.beginPath();x.rect(L,top,w,h-top-4);x.clip();
+    if(!key){for(let i=0;i<d.length;i++){const k=c.cls[i];if(k<0)continue;const s=cover(d,i,step,a,b);if(!s)continue;x.fillStyle=cemColor(k);x.fillRect(L+4,Y(s[0]),(w-8)*[1/3,2/3,1][k],Y(s[1])-Y(s[0])+.5)}}
+    else{
+      x.strokeStyle=css(col);x.beginPath();let pen=false;
+      for(let i=0;i<d.length;i++){const v=c[key][i];if(!isFinite(v)){pen=false;continue}const px=L+(v-lo)/(hi-lo)*w;pen?x.lineTo(px,Y(d[i])):x.moveTo(px,Y(d[i]));pen=true}
+      x.stroke();
+      if(key==='BI'){x.setLineDash([4,3]);for(const [v,k] of [[P.biGood,2],[P.biPoor,0]]){x.strokeStyle=cemColor(k);x.beginPath();x.moveTo(L+v*w,top);x.lineTo(L+v*w,h);x.stroke()}}
+    }
+    x.restore();
+  });
+  x.fillStyle=css('--accent');x.strokeStyle=css('--accent');x.textAlign='left';
+  for(const z of zones)for(const v of [z.top,z.bot])if(v>=a&&v<=b){x.setLineDash([6,3]);x.beginPath();x.moveTo(DC,Y(v));x.lineTo(avail-2,Y(v));x.stroke();x.setLineDash([]);if(v===z.top)x.fillText(z.name,DC+4,Y(v)+12)}
+  x.textAlign='center';CLASSES.forEach((n,k)=>{x.fillStyle=cemColor(k);x.fillText(['Poor','Partial','Good'][k],DC+w*4+w*(k+.5)/3,30)});
+  cemGeom={a,b,top,h,c};
+  table2($('isoTab'),ISO_HEAD,isoRows(c));table2($('cemTab'),INT_HEAD,intervalRows(c));
 }
 let dl=null;
 window.claude?.use?.('downloads').then(d=>dl=d);
 async function save(filename,rows){
   const data=rows.map(r=>r.map(c=>{let s=String(c);if(/^[=+@]/.test(s)||/^-(?![\d.])/.test(s))s="'"+s;return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(',')).join('\n');
   try{
-    if(dl)await dl.save({filename,data});
-    else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=filename;a.click()}
+    if(dl)await dl.save({filename,data:'\ufeff'+data});
+    else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/csv'}));a.download=filename;a.click()}
     else say('Export is not available in this view.',true);
   }catch(e){say('The file was not saved.',true)}
 }
-$('expCurves').onclick=()=>{if(!R)return say('Load data first.',true);const k=['GR','CALI','BS','RS','RM','RT','PEF','DRHO','RHOB','NPHI','DT','VSH','PHIT','PHIE','SW','SWIRR','PERM','PAY'];
+$('expCurves').onclick=()=>{if(!R)return say('Load data first.',true);const k=['TVD','TVDSS','GR','CALI','BS','RS','RM','RT','PEF','DRHO','RHOB','NPHI','DT','VSH','PHIT','PHIE','SW','PORNET','SHPOR','SWIRR','PERM','M','N','PAY'];
   save('eslog_curves.csv',[['DEPTH_'+unit(),...k.map(curveName)],...R.depth.map((d,i)=>[d,...k.map(n=>isFinite(R[n][i])?+R[n][i].toFixed(4):'')])])};
 $('expZones').onclick=()=>{if(!R)return say('Load data first.',true);
-  save('eslog_zones.csv',[COLS,...allZones().map(zoneRow),[],['Parameter','Value'],...Object.entries(P),[],['Curve','Source'],...Object.entries(map).map(([k,i])=>[curveName(k),i>0?las.curves[i].name:i===-2?{PRES:'FP (Psi)',MOB:'FM (mD/cP)'}[k]:'']),[],['RDT MD','TVD','Pressure (psi)','Mobility (mD/cP)'],...pts.map(o=>[o.d,o.tvd,o.p,o.mob].map(v=>isFinite(v)?v:''))])};
+  save('eslog_zones.csv',[COLS,...allZones().map(zoneRow),[],['Parameter','Value'],...Object.entries(P),[],['Curve','Source'],...Object.entries(map).map(([k,i])=>[curveName(k),i>0?las.curves[i].name:i===-2?ownOption(k):'']),[],['RDT MD','TVD','TVDss','Pressure (psi)','Mobility (mD/cP)'],...pts.map(o=>[o.d,testTVD(o),testSS(o),o.p,o.mob].map(v=>isFinite(v)?v:''))])};
 $('rdtApply').onclick=applyRDT;
 $('rdtFile').onchange=async e=>{const f=e.target.files[0];if(f){$('rdtText').value=await f.text();applyRDT()}e.target.value=''};
 $('minMob').onchange=()=>drawAll();
+$('sApply').onclick=applySurvey;
+$('sFile').onchange=async e=>{const f=e.target.files[0];if(f){$('surveyText').value=await f.text();applySurvey()}e.target.value=''};
+$('sClear').onclick=()=>{$('surveyText').value='';applySurvey()};
+$('sExport').onclick=()=>survey.length?save('eslog_survey.csv',[surveyHead(),...surveyRows()]):say('Apply a survey first.',true);
+$('cVal').oninput=$('cFrom').onchange=calc;
+$('zFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{setTops(parseZones(await f.text()))}catch(err){say(err.message,true);return}
+  const d=R?R.depth:[],outside=zones.filter(z=>d.length&&(z.bot<=d[0]||z.top>=d[d.length-1])).length;
+  say(zones.length+' zones loaded from '+f.name+(outside?'. '+outside+' of them fall outside the log depths.':'.'),outside>0);drawAll();
+};
+$('zClear').onclick=()=>{setTops([]);drawZones()};
+$('cemFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let file;try{file=parseLAS(await f.text())}catch(err){say(err.message,true);return}
+  readParams();loadCement(file,f.name,false);drawCement();
+  say(cemMap.CBL>0?f.name+' loaded for cement evaluation.':'No CBL curve recognised in '+f.name+'. Choose it in the Cement tab.',!(cemMap.CBL>0));
+};
+$('cemSet').addEventListener('change',e=>{if(e.target.type==='number'){readParams();if(e.target.id==='cShift'&&cemData)resetCemView();drawCement()}});
+$('cemTop').onchange=$('cemBot').onchange=()=>{const a=+$('cemTop').value,b=+$('cemBot').value;if(b>a){cemView=[a,b];drawCement()}};
+$('cemFull').onclick=()=>{if(cemData){resetCemView();drawCement()}};
+$('cemLog').onpointermove=e=>{
+  if(!cemGeom)return;const {a,b,top,h,c}=cemGeom,y=e.clientY-$('cemLog').getBoundingClientRect().top;if(y<top)return;
+  const dep=a+(y-top)/(h-top-4)*(b-a);let k=0;c.depth.forEach((v,i)=>{if(Math.abs(v-dep)<Math.abs(c.depth[k]-dep))k=i});
+  $('cemRead').textContent=`MD ${fmt(c.depth[k])} | CBL ${fmt(c.CBL[k],1)} mV | BI ${fmt(c.BI[k])} | AI ${fmt(c.AI[k])} | GR ${fmt(c.GR[k],0)} | ${c.cls[k]<0?'No bond data':CLASSES[c.cls[k]]}`;
+};
+$('cemExport').onclick=()=>{const c=cementNow();if(!c)return say('Load cement data first.',true);
+  save('eslog_cement.csv',[INT_HEAD,...intervalRows(c),[],ISO_HEAD,...isoRows(c),[],['Parameter','Value'],...['aFree','aFull','biGood','biPoor','cShift','cemMin','isoMin'].map(k=>[k,P[k]])])};
 $('file').onchange=async e=>{const f=e.target.files[0];if(f)load(await f.text(),f.name);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',async e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(await f.text(),f.name)});
@@ -563,8 +984,14 @@ $('top').onchange=$('bot').onchange=()=>R&&setView(+$('top').value,+$('bot').val
 $('zin').onclick=()=>R&&zoom(.5);$('zout').onclick=()=>R&&zoom(2);$('up').onclick=()=>R&&pan(-.5);$('down').onclick=()=>R&&pan(.5);
 $('full').onclick=()=>R&&setView(R.depth[0],R.depth[R.depth.length-1]);
 $('logs').onpointermove=readout;
-$('zView').onclick=()=>{$('zTop').value=+view[0].toFixed(2);$('zBot').value=+view[1].toFixed(2)};
-$('zAdd').onclick=()=>{const t=+$('zTop').value,b=+$('zBot').value;if(!R||$('zTop').value===''||!(b>t))return say('Enter a top and a deeper base for the zone.',true);zones.push({name:$('zName').value||'Zone '+(zones.length+1),top:t,bot:b});$('zName').value=$('zTop').value=$('zBot').value='';drawZones()};
+$('zView').onclick=()=>{$('zTop').value=+view[0].toFixed(2)};
+$('zAdd').onclick=()=>{
+  const t=+$('zTop').value,name=$('zName').value.trim()||'Zone '+(zones.length+1);
+  if(!R||$('zTop').value==='')return say('Enter the depth at the top of the zone.',true);
+  if(tops.some(z=>z.top===t))return say('A zone already starts at that depth.',true);
+  if(t>=R.depth[R.depth.length-1]&&!isEnd(name))return say('That depth is at or below the bottom of the log.',true);
+  setTops([...tops,{name,top:t}]);$('zName').value=$('zTop').value='';drawZones();
+};
 addEventListener('resize',drawAll);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawAll);
 fillParams();
