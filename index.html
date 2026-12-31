@@ -133,6 +133,8 @@ nav button[aria-selected=true]{background:var(--accent);color:var(--on);border-c
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row input{width:100px}
 .scroll{overflow-x:auto}
+#logBox{overflow:auto;max-height:840px}
+#logHead{display:block;position:sticky;top:0;pointer-events:none;background:var(--panel)}
 #logs{display:block;touch-action:pan-y;cursor:crosshair}
 #read{min-height:20px;font-size:13px;font-variant-numeric:tabular-nums;margin:6px 0}
 table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
@@ -146,10 +148,11 @@ h2{font-size:15px;margin:0 0 6px}
   <div id="tLogs" class="tab">
     <div class="card">
       <div class="row">Depth From <input id="top" type="number" step="any" aria-label="Top depth"> To <input id="bot" type="number" step="any" aria-label="Bottom depth">
-        <label>Depth Scale <select id="scale"><option value="100">1:100</option><option value="120" selected>1:120</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option><option value="full">Full Log</option><option value="custom">Custom</option></select></label><button id="zin">Zoom In</button><button id="zout">Zoom Out</button><button id="up">▲</button><button id="down">▼</button><button id="full">Full</button></div>
+        <label>Depth Scale <select id="scale"><option value="100">1:100</option><option value="120" selected>1:120</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option><option value="full">Full Log</option><option value="custom">Custom</option></select></label><button id="zin">Zoom In</button><button id="zout">Zoom Out</button><button id="zreset" title="Reset zoom to 100%">100%</button><button id="up">▲</button><button id="down">▼</button><button id="full">Full</button></div>
       <input type="range" id="pos" aria-label="Depth position" style="width:100%;margin:8px 0 0">
+      <p class="note" style="margin:4px 0 0">Over the plot: the wheel moves Depth From and To, and dragging moves the view. Use Zoom In, Zoom Out or pinch to magnify.</p>
       <div id="read">Hover over the log to read values.</div>
-      <div class="scroll"><canvas id="logs"></canvas></div>
+      <div class="scroll" id="logBox"><canvas id="logHead" aria-hidden="true"></canvas><canvas id="logs"></canvas></div>
     </div>
   </div>
 
@@ -821,24 +824,24 @@ const TRACKS=[
  {t:'RDT Mobility',pt:'mob',log:true,c:[]}
 ];
 const DEPTHS=[[['Measured','Depth'],'MD','depth'],[['True Vertical','Depth'],'TVD','TVD'],[['True Vertical','Depth Subsea'],'TVDss','TVDSS']];
-const HEAD=106,H=820,DW=82,LEFT=DW*DEPTHS.length;let geom=null,hover=null;
-function setup(cv,w,h){const r=devicePixelRatio||1;cv.width=w*r;cv.height=h*r;cv.style.height=h+'px';const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.font='11px system-ui';return x}
+const HEAD=106,H=820,DW=82,LEFT=DW*DEPTHS.length;let geom=null,hover=null,mag=1;
+function setup(cv,w,h,z=1){const r=Math.min((devicePixelRatio||1)*z,Math.sqrt(16e6/(w*h)));cv.width=w*r;cv.height=h*r;cv.style.height=h*z+'px';const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.font='11px system-ui';return x}
 // thick outline round each track, header included
 function border(x,L,w,head,h){
   x.save();x.strokeStyle=css('--muted');x.lineWidth=2.5;x.setLineDash([]);
   x.strokeRect(L+1.25,1.25,w,h-4);x.beginPath();x.moveTo(L,head);x.lineTo(L+w,head);x.stroke();x.restore();
 }
 function drawLogs(){
-  const cv=$('logs'),units=TRACKS.reduce((t,k)=>t+(k.fix?0:k.w||1),0),avail=Math.max(cv.parentElement.clientWidth,LEFT+112+units*112);
-  const W=(avail-LEFT-112)/units;cv.style.width=avail+'px';
-  const x=setup(cv,avail,H),[a,b]=view,Y=d=>HEAD+(d-a)/(b-a)*(H-HEAD-4),d=R.depth;
+  const cv=$('logs'),units=TRACKS.reduce((t,k)=>t+(k.fix?0:k.w||1),0),fixed=TRACKS.reduce((t,k)=>t+(k.fix||0),0),base=Math.max(cv.parentElement.clientWidth,LEFT+fixed+units*112+3),avail=mag<1?Math.max(base,cv.parentElement.clientWidth/mag):base;
+  const W=(avail-LEFT-fixed-3)/units;cv.style.width=avail*mag+'px';
+  const x=setup(cv,avail,H,mag),[a,b]=view,Y=d=>HEAD+(d-a)/(b-a)*(H-HEAD-4),d=R.depth;
   let i0=0,i1=d.length-1;while(i0<i1&&d[i0+1]<a)i0++;while(i1>i0&&d[i1-1]>b)i1--;
-  const raw=(b-a)/12,mag=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*mag).find(v=>v>=raw);
+  const raw=(b-a)/12,dec=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*dec).find(v=>v>=raw);
   const ticks=[];for(let v=Math.ceil(a/st)*st;v<=b;v+=st)ticks.push(v);
   x.textAlign='center';
   DEPTHS.forEach(([title,name,key],j)=>{const cx=DW*j+DW/2;
     x.fillStyle=css('--ink');title.forEach((t,n)=>x.fillText(t,cx,13+n*13));x.fillText(name,cx,58);x.fillStyle=css('--muted');x.fillText(unit().toLowerCase(),cx,70);
-    ticks.forEach(v=>x.fillText(j?fmt(atMD(R[key],v),0):+v.toFixed(2),cx,Math.max(HEAD+11,Y(v)+4)));
+    ticks.forEach(v=>x.fillText(j?fmt(atMD(R[key],v),st<1?1:0):+v.toFixed(2),cx,Math.max(HEAD+11,Y(v)+4)));
     border(x,DW*j,DW,HEAD,H)});
   let left=LEFT;
   for(const T of TRACKS){
@@ -892,6 +895,9 @@ function drawLogs(){
   for(const z of zones)for(const v of[z.top,z.bot])if(v>=a&&v<=b){x.setLineDash([6,3]);x.beginPath();x.moveTo(LEFT,Y(v));x.lineTo(left,Y(v));x.stroke();x.setLineDash([]);if(v===z.top)x.fillText(z.name,LEFT+4,Y(v)+12)}
   if(hover!==null&&hover>=a&&hover<=b){x.beginPath();x.moveTo(0,Y(hover));x.lineTo(left,Y(hover));x.stroke();lineValues(x,W,Y(hover))}
   geom={a,b};
+  const head=$('logHead'),part=Math.round(cv.height*HEAD/H);
+  head.width=cv.width;head.height=part;head.style.width=cv.style.width;head.style.height=HEAD*mag+'px';head.style.marginBottom=-HEAD*mag+'px';
+  head.getContext('2d').drawImage(cv,0,0,cv.width,part,0,0,cv.width,part);
 }
 // curve values written beside the position line
 function lineValues(x,W,y){
@@ -926,14 +932,13 @@ function setView(a,b){
   $('top').value=+view[0].toFixed(2);$('bot').value=+view[1].toFixed(2);
   const pos=$('pos');pos.min=lo;pos.max=Math.max(lo,hi-span);pos.step='any';pos.value=view[0];drawAll();
 }
-const zoom=f=>{$('scale').value='custom';const c=(view[0]+view[1])/2,h=(view[1]-view[0])*f/2;setView(c-h,c+h)};
 const pan=f=>{const s=(view[1]-view[0])*f;setView(view[0]+s,view[1]+s)};
 function near(dep){
   const tol=(geom.b-geom.a)*.008,o=pts.find(o=>Math.abs(o.d-dep)<=tol);
   return o?` | RDT at ${fmt(o.d)}: FT_PRES ${whole(o.p)}, FT_MOB ${whole(o.mob)}`:'';
 }
 function readout(e){
-  if(!geom)return;const y=e.clientY-$('logs').getBoundingClientRect().top;if(y<HEAD)return;
+  if(!geom)return;const y=(e.clientY-$('logs').getBoundingClientRect().top)/mag;if(y<HEAD)return;
   const dep=geom.a+(y-HEAD)/(H-HEAD-4)*(geom.b-geom.a);let i=0,j=R.depth.length-1;
   while(j-i>1){const m=(i+j)>>1;R.depth[m]<dep?i=m:j=m}
   const k=dep-R.depth[i]<R.depth[j]-dep?i:j;hover=R.depth[k];
@@ -1206,14 +1211,49 @@ document.querySelector('nav').onclick=e=>{const id=e.target.dataset.tab;if(!id)r
 $('top').onchange=$('bot').onchange=()=>{if(R){$('scale').value='custom';setView(+$('top').value,+$('bot').value)}};
 $('scale').onchange=()=>R&&setScale(view[0]);
 $('pos').oninput=()=>R&&setView(+$('pos').value,+$('pos').value+view[1]-view[0]);
+// the wheel moves through depth; pinch, Ctrl+wheel and the buttons magnify the view
+function zoomView(f,clientX,clientY){
+  const cv=$('logs'),box=$('logBox'),next=Math.min(3,Math.max(.4,mag*f));
+  if(!R||next===mag)return;
+  const r=cv.getBoundingClientRect(),o=box.getBoundingClientRect();
+  if(clientX===undefined){clientX=o.left+o.width/2;clientY=o.top+o.height/2}
+  const px=(clientX-r.left)/mag,py=(clientY-r.top)/mag;
+  mag=next;drawLogs();
+  box.scrollLeft=px*mag-(clientX-o.left);box.scrollTop=py*mag-(clientY-o.top);
+  $('zreset').textContent=Math.round(mag*100)+'%';
+}
 $('logs').addEventListener('wheel',e=>{
-  if(!R||e.shiftKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;
-  const d=R.depth,down=e.deltaY>0;if(down?view[1]>=d[d.length-1]-1e-6:view[0]<=d[0]+1e-6)return;
-  e.preventDefault();const s=(view[1]-view[0])*e.deltaY/(H-HEAD);setView(view[0]+s,view[1]+s);
+  if(!R||(!e.ctrlKey&&!e.shiftKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)))return;
+  const step=(e.deltaY||e.deltaX)*(e.deltaMode===1?16:e.deltaMode===2?H:1);
+  if(e.ctrlKey){e.preventDefault();zoomView(Math.exp(-Math.max(-300,Math.min(300,step))*.01),e.clientX,e.clientY);return}
+  // at the top or bottom of the log the page scrolls as usual
+  const d=R.depth;if(step>0?view[1]>=d[d.length-1]-1e-6:view[0]<=d[0]+1e-6)return;
+  e.preventDefault();const s=(view[1]-view[0])*step/(H-HEAD)/mag;setView(view[0]+s,view[1]+s);
 },{passive:false});
-$('zin').onclick=()=>R&&zoom(.5);$('zout').onclick=()=>R&&zoom(2);$('up').onclick=()=>R&&pan(-.5);$('down').onclick=()=>R&&pan(.5);
+{
+  const cv=$('logs'),box=$('logBox');let drag=null,pinch=0;
+  cv.onpointerdown=e=>{
+    if(!R||e.pointerType==='touch'||e.button)return;
+    drag={x:e.clientX,y:e.clientY,a:view[0],b:view[1],left:box.scrollLeft,top:box.scrollTop};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';
+  };
+  cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor=''};
+  cv.onpointermove=e=>{
+    if(!drag)return readout(e);
+    box.scrollLeft=drag.left-(e.clientX-drag.x);
+    // move within the magnified drawing first, then carry on through depth
+    const want=drag.top-(e.clientY-drag.y),max=box.scrollHeight-box.clientHeight,top=Math.max(0,Math.min(max,want));
+    box.scrollTop=top;
+    const s=(want-top)/mag/(H-HEAD-4)*(drag.b-drag.a);setView(drag.a+s,drag.b+s);
+  };
+  const gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  cv.addEventListener('touchstart',e=>{pinch=e.touches.length===2?gap(e.touches):0},{passive:true});
+  cv.addEventListener('touchmove',e=>{
+    if(!R||e.touches.length!==2)return;e.preventDefault();
+    const g=gap(e.touches),[p,q]=e.touches;if(pinch&&g)zoomView(g/pinch,(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2);pinch=g;
+  },{passive:false});
+}
+$('zin').onclick=()=>zoomView(1.25);$('zout').onclick=()=>zoomView(.8);$('zreset').onclick=()=>zoomView(1/mag);$('up').onclick=()=>R&&pan(-.5);$('down').onclick=()=>R&&pan(.5);
 $('full').onclick=()=>{if(R){$('scale').value='full';setScale()}};
-$('logs').onpointermove=readout;
 $('zView').onclick=()=>{$('zTop').value=+view[0].toFixed(2)};
 $('zAdd').onclick=()=>{
   const t=+$('zTop').value,name=$('zName').value.trim()||'Zone '+(zones.length+1);
